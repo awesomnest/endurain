@@ -22,6 +22,7 @@ import pathlib
 #: test (``test_module_boundaries.py``, ``test_logging_rule.py``).
 MODULES: tuple[str, ...] = (
     "activities",
+    "analytics",
     "auth",
     "followers",
     "garmin",
@@ -33,6 +34,7 @@ MODULES: tuple[str, ...] = (
     "strava",
     "sync",
     "users",
+    "wahoo",
     "websocket",
 )
 

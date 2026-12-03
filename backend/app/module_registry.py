@@ -48,6 +48,7 @@ import modules.activities.activity_thumbnail.scheduled_jobs as activity_thumbnai
 import modules.activities.activity_thumbnail.subscriber_registry as activity_thumbnail_subscriber_registry
 import modules.activities.activity_workout_steps.integration_service as activity_workout_steps_integration
 import modules.activities.contributor_registry as activities_contributor_registry
+import modules.analytics.subscriber_registry as analytics_subscriber_registry
 import modules.auth.account_security.audit_actions as account_security_audit_actions
 import modules.auth.account_security.subscriber_registry as account_security_subscriber_registry
 import modules.auth.api_keys.scheduled_jobs as api_keys_scheduled_jobs
@@ -125,6 +126,8 @@ import modules.users.users_profile.contracts as users_profile_contracts
 import modules.users.users_profile.integration_service as users_profile_integration
 import modules.users.users_profile.scheduled_jobs as users_profile_scheduled_jobs
 import modules.users.users_profile.subscriber_registry as users_profile_subscriber_registry
+import modules.wahoo.integration_service as wahoo_integration
+import modules.wahoo.scheduled_jobs as wahoo_scheduled_jobs
 import modules.websocket.subscriber_registry as websocket_subscriber_registry
 
 logger = core_logger.get_logger(__name__)
@@ -541,6 +544,23 @@ MODULES: tuple[RuntimeModule, ...] = (
     ),
     RuntimeModule(name="followers", audit_actions=followers_audit_actions.ACTIONS),
     RuntimeModule(
+        name="analytics",
+        register_bus=analytics_subscriber_registry.register_bus_subscribers,
+        register_durable=analytics_subscriber_registry.register_durable_handlers,
+        nets=analytics_subscriber_registry.DURABLE_SUBSCRIBER_NETS,
+    ),
+    RuntimeModule(
+        name="wahoo",
+        startup_tasks=(
+            StartupTask(
+                "reencrypt_wahoo_secrets",
+                "Re-encrypting Wahoo credentials and tokens under the first FERNET_KEY",
+                wahoo_scheduled_jobs.reencrypt_stored_secrets,
+                lock_name=wahoo_scheduled_jobs.REENCRYPT_LOCK_NAME,
+            ),
+        ),
+    ),
+    RuntimeModule(
         name="websocket",
         register_bus=websocket_subscriber_registry.register_bus_subscribers,
         register_realtime=websocket_subscriber_registry.register_realtime_subscribers,
@@ -608,6 +628,7 @@ def configure_application() -> None:
     configure_user_contributors()
     strava_integration.register_activity_provider()
     garmin_integration.register_activity_provider()
+    wahoo_integration.register_activity_provider()
     configure_audit()
 
 

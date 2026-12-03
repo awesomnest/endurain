@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import GarminCard from '@/features/integrations/components/GarminCard.vue'
 import StravaCard from '@/features/integrations/components/StravaCard.vue'
+import WahooCard from '@/features/wahoo/components/WahooCard.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
@@ -77,6 +78,7 @@ const profile = computed(() => profileQuery.data.value ?? null)
         :resume="resume"
       />
       <GarminCard :linked="profile.garminLinked" :resume="resume" />
+      <WahooCard />
     </template>
   </div>
 </template>

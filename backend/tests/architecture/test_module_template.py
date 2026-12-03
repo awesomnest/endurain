@@ -15,6 +15,7 @@ import model_registry as app_model_registry
 import module_registry as runtime_module_registry
 import modules.activities.contributor_registry as activities_contributor_registry
 import modules.activities.model_registry as activities_model_registry
+import modules.analytics.model_registry as analytics_model_registry
 import modules.auth.model_registry as auth_model_registry
 import modules.followers.model_registry as followers_model_registry
 import modules.gears.model_registry as gears_model_registry
@@ -22,6 +23,7 @@ import modules.health.model_registry as health_model_registry
 import modules.notifications.model_registry as notifications_model_registry
 import modules.server_settings.model_registry as server_settings_model_registry
 import modules.users.model_registry as users_model_registry
+import modules.wahoo.model_registry as wahoo_model_registry
 
 _MODULES_DIR = Path(__file__).resolve().parents[2] / "app" / "modules"
 _APP_DIR = _MODULES_DIR.parent
@@ -84,6 +86,11 @@ _NO_CROSS_MODULE_SURFACE: dict[str, str] = {
     "activity_geocoding": (
         "Purely reactive: it geocodes on the activity.created event (subscribers) and "
         "reconciles on a schedule (scheduled_jobs), both wired by app/module_registry.py. "
+        "Nothing outside the package calls it."
+    ),
+    "analytics": (
+        "Self-contained analytics bounded context: consumes activities/streams via their "
+        "integration surfaces and reacts to activity events wired by app/module_registry.py. "
         "Nothing outside the package calls it."
     ),
 }
@@ -164,8 +171,11 @@ def test_model_registries_collect_every_model() -> None:
         if package.parent.name == "users" and (package / "models.py").is_file()
     }
     assert set(users_model_registry.MODEL_MODULES) == expected_users
+    assert set(analytics_model_registry.MODEL_MODULES) == {"modules.analytics.models"}
+    assert set(wahoo_model_registry.MODEL_MODULES) == {"modules.wahoo.models"}
     assert (
         expected_activities
+        | set(analytics_model_registry.MODEL_MODULES)
         | expected_auth
         | set(followers_model_registry.MODEL_MODULES)
         | expected_gears
@@ -173,6 +183,7 @@ def test_model_registries_collect_every_model() -> None:
         | set(notifications_model_registry.MODEL_MODULES)
         | set(server_settings_model_registry.MODEL_MODULES)
         | expected_users
+        | set(wahoo_model_registry.MODEL_MODULES)
         # The data-migration bookkeeping table is the application's own, outside any module.
         | {"migrations.models"}
         == app_model_registry._MODEL_MODULES

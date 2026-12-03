@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Activity, Calendar, LogOut, Search, Settings, User } from '@lucide/vue'
+import { Activity, Calendar, LogOut, Search, Settings, TrendingUp, User } from '@lucide/vue'
 
 import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
@@ -72,6 +72,14 @@ const profileRoute = computed<RouteLocationRaw>(() =>
         >
           <Calendar class="size-4" />
           <span>{{ t('nav.summary') }}</span>
+        </RouterLink>
+        <hr class="border-border" />
+        <RouterLink
+          :to="{ name: 'analytics' }"
+          class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
+        >
+          <TrendingUp class="size-4" />
+          <span>{{ t('analytics.title') }}</span>
         </RouterLink>
       </Card>
 

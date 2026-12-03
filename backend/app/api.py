@@ -21,6 +21,7 @@ import modules.activities.activity_sets.public_router as activity_sets_public_ro
 import modules.activities.activity_sets.router as activity_sets_router
 import modules.activities.activity_streams.router as activity_streams_router
 import modules.activities.activity_thumbnail.public_router as activity_thumbnail_public_router
+import modules.analytics.router as analytics_router
 import modules.auth.account_security.admin_api_keys_router as auth_admin_api_keys_router
 import modules.auth.account_security.api_keys_router as auth_api_keys_router
 import modules.auth.account_security.devices_router as auth_devices_router
@@ -63,6 +64,7 @@ import modules.users.users_default_gear.router as user_default_gear_router
 import modules.users.users_goals.router as user_goals_router
 import modules.users.users_profile.overview_router as profile_overview_router
 import modules.users.users_profile.router as profile_router
+import modules.wahoo.router as wahoo_router
 import modules.websocket.router as websocket_router
 from modules.activities.activity_exercise_titles import (
     public_router as activity_exercise_titles_public_router,
@@ -101,6 +103,10 @@ OPENAPI_TAGS = [
     {"name": "activity_streams", "description": "Per-sample data of an activity: heart rate, power, cadence, pace."},
     {"name": "activity_summaries", "description": "Totals of activities over a period."},
     {"name": "activity_workout_steps", "description": "Planned workout steps of an activity."},
+    {
+        "name": "analytics",
+        "description": "Training load, fitness trends, zones, best efforts, heatmaps, segments, and yearly insights.",
+    },
     {"name": "api-keys", "description": "API keys of the signed-in user, and their administration for other users."},
     {"name": "auth", "description": "Sign in, sign out, refresh, multi-factor authentication and SSO."},
     {"name": "core", "description": "Server metadata and health."},
@@ -137,6 +143,7 @@ OPENAPI_TAGS = [
     {"name": "strava", "description": "Link a Strava account and import its gear."},
     {"name": "sync", "description": "What changed in your records since a cursor, for a local copy."},
     {"name": "users", "description": "Users: list, read, edit, create, delete and their photos."},
+    {"name": "wahoo", "description": "Link a Wahoo account and sync workouts."},
     {"name": "websocket", "description": "Tickets to open the notification websocket."},
 ]
 
@@ -482,6 +489,18 @@ router.include_router(
     followers_user_router.router,
     prefix=core_config.ROOT_PATH + "/users",
     tags=["followers"],
+    dependencies=[Depends(auth_dependencies.authenticate)],
+)
+router.include_router(
+    analytics_router.router,
+    prefix=core_config.ROOT_PATH + "/analytics",
+    tags=["analytics"],
+    dependencies=[Depends(auth_dependencies.authenticate)],
+)
+router.include_router(
+    wahoo_router.router,
+    prefix=core_config.ROOT_PATH + "/wahoo",
+    tags=["wahoo"],
     dependencies=[Depends(auth_dependencies.authenticate)],
 )
 router.include_router(

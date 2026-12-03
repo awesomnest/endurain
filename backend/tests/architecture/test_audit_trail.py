@@ -232,6 +232,13 @@ _UNAUDITED_WRITES: dict[tuple[str, str], str] = {
     ("activities/activity/router.py", "delete_activity"): _PERSONAL,
     ("activities/activity_ingestion/router.py", "create_activity_with_uploaded_file"): _PERSONAL,
     ("activities/activity_ingestion/router.py", "refresh_activities"): _ROUTINE,
+    ("analytics/router.py", "create_analytics_segment"): _PERSONAL,
+    ("analytics/router.py", "create_athlete_settings"): _PERSONAL,
+    ("analytics/router.py", "delete_analytics_segment"): _PERSONAL,
+    ("analytics/router.py", "delete_athlete_settings"): _PERSONAL,
+    ("analytics/router.py", "recompute_analytics"): _ROUTINE,
+    ("analytics/router.py", "rematch_analytics_segment"): _ROUTINE,
+    ("analytics/router.py", "update_athlete_settings"): _PERSONAL,
     ("auth/account_security/mfa_router.py", "setup_mfa"): _MFA_SETUP,
     (
         "auth/sign_up_tokens/public_router.py",
@@ -270,6 +277,14 @@ _UNAUDITED_WRITES: dict[tuple[str, str], str] = {
         "resend_profile_email_change",
     ): "resends the confirmation of a pending email change; the change is audited when requested",
     ("users/users_profile/router.py", "put_profile_image"): _PERSONAL,
+    (
+        "wahoo/router.py",
+        "wahoo_begin_state",
+    ): "stores a one-time OAuth correlation state for linking Wahoo",
+    ("wahoo/router.py", "wahoo_link"): _PERSONAL,
+    ("wahoo/router.py", "wahoo_retrieve_activities"): _ROUTINE,
+    ("wahoo/router.py", "wahoo_set_client"): _PERSONAL,
+    ("wahoo/router.py", "wahoo_unlink"): _PERSONAL,
     (
         "websocket/router.py",
         "issue_ws_ticket",

@@ -11,6 +11,8 @@ import { useAuthStore } from '@/features/auth/stores/auth'
 import { accessibleSettingsZones } from '@/features/settings/settingsNav'
 import { queryClient } from '@/plugins/vueQuery'
 import { fetchOnboardingStatus } from '@/features/auth/services/onboarding'
+import { analyticsRoutes } from '@/features/analytics/routes'
+import { wahooRoutes } from '@/features/wahoo/routes'
 import { queryKeys } from '@/services/queryKeys'
 
 declare module 'vue-router' {
@@ -290,6 +292,8 @@ const router = createRouter({
       component: () => import('@/views/MenuMobileView.vue'),
       meta: { requiresAuth: true, cardless: true },
     },
+    ...analyticsRoutes,
+    ...wahooRoutes,
     {
       path: '/:pathMatch(.*)*',
       name: 'not-found',

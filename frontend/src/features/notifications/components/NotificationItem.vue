@@ -84,7 +84,7 @@ function onActivate(): void {
         <p class="truncate font-medium text-foreground">{{ title }}</p>
         <span
           v-if="!notification.read"
-          class="size-2 shrink-0 rounded-full bg-brand"
+          class="size-2 shrink-0 rounded-full bg-brand-pink"
           role="status"
           :aria-label="t('notifications.unread')"
         />

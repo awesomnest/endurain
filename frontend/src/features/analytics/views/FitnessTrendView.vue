@@ -15,6 +15,7 @@ import { ErrorState } from '@/components/ui/error-state'
 import { LoadingState } from '@/components/ui/loading-state'
 import { MetricPill } from '@/components/ui/metric-pill'
 import { Select } from '@/components/ui/select'
+import { useTheme } from '@/composables/useTheme'
 import { useToasts } from '@/composables/useToasts'
 import AnalyticsChartCanvas from '@/features/analytics/components/AnalyticsChartCanvas.vue'
 import AthleteSettingsPanel from '@/features/analytics/components/AthleteSettingsPanel.vue'
@@ -26,6 +27,7 @@ import { themeColor } from '@/lib/themeColor'
 import { formatFixed } from '@/utils/formatNumber'
 
 const { t } = useI18n()
+const { theme } = useTheme()
 const toasts = useToasts()
 
 const timeframe = ref<FitnessTimeframe>('90d')
@@ -62,8 +64,9 @@ const formZoneHint = computed(() => {
 })
 
 const chartConfig = computed<ChartConfiguration>(() => {
+  void theme.value
   const ctlColor = themeColor('--color-info')
-  const atlColor = themeColor('--color-hr')
+  const atlColor = themeColor('--color-brand-pink')
   const tsbColor = themeColor('--color-brand')
 
   return {

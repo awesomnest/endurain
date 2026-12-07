@@ -53,7 +53,7 @@ const links = computed<BottomNavLink[]>(() => [
       :key="link.name"
       :to="{ name: link.name }"
       class="flex flex-1 flex-col items-center gap-1 px-1 py-2 text-micro text-muted-foreground hover:text-foreground"
-      active-class="text-foreground"
+      active-class="font-medium text-brand-mid dark:text-brand-dark-foreground"
     >
       <component :is="link.icon" class="size-5" />
       <span class="truncate">{{ link.label }}</span>
@@ -62,14 +62,14 @@ const links = computed<BottomNavLink[]>(() => [
     <RouterLink
       :to="{ name: 'notifications' }"
       class="flex flex-1 flex-col items-center gap-1 px-1 py-2 text-micro text-muted-foreground hover:text-foreground"
-      active-class="text-foreground"
+      active-class="font-medium text-brand-mid dark:text-brand-dark-foreground"
       :aria-label="alertsLabel"
     >
       <span class="relative">
         <Bell class="size-5" />
         <span
           v-if="hasUnread"
-          class="absolute -end-0.5 -top-0.5 size-2 rounded-full bg-brand"
+          class="absolute -end-0.5 -top-0.5 size-2 rounded-full bg-brand-pink"
           aria-hidden="true"
         />
       </span>
@@ -79,7 +79,7 @@ const links = computed<BottomNavLink[]>(() => [
     <RouterLink
       :to="{ name: 'menu' }"
       class="flex flex-1 flex-col items-center gap-1 px-1 py-2 text-micro text-muted-foreground hover:text-foreground"
-      active-class="text-foreground"
+      active-class="font-medium text-brand-mid dark:text-brand-dark-foreground"
     >
       <Menu class="size-5" />
       <span class="truncate">{{ t('nav.menu') }}</span>

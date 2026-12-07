@@ -18,5 +18,5 @@ const src = computed(() => (theme.value === 'dark' ? '/logo_dark.svg' : '/logo_l
 </script>
 
 <template>
-  <img :src="src" :alt="altText" class="rounded" />
+  <img :src="src" :alt="altText" class="shrink-0" />
 </template>

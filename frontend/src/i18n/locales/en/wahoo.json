@@ -15,7 +15,7 @@
   "lastSync": "Last synced {date}",
   "connectedSince": "Connected {date}",
   "connectTitle": "Connect Wahoo Cloud",
-  "connectDescription": "Enter your Wahoo Developer Sandbox Client ID and Client Secret, then authorize Endurain to import your workouts.",
+  "connectDescription": "Enter your Wahoo Developer Sandbox Client ID and Client Secret, then authorize tadej to import your workouts.",
   "clientId": "Client ID",
   "clientIdPlaceholder": "Your Wahoo Sandbox Client ID",
   "clientSecret": "Client Secret",
@@ -35,7 +35,7 @@
   "syncSuccess": "Synced {count} Wahoo activity(ies).",
   "syncError": "Could not sync Wahoo activities.",
   "unlinkTitle": "Unlink Wahoo Cloud?",
-  "unlinkDescription": "Disconnect your Wahoo Cloud account? Already imported activities will remain in Endurain.",
+  "unlinkDescription": "Disconnect your Wahoo Cloud account? Already imported activities will remain in tadej.",
   "unlinkSuccess": "Wahoo Cloud account unlinked.",
   "unlinkError": "Could not unlink Wahoo Cloud.",
   "statusError": "Could not load Wahoo connection status."

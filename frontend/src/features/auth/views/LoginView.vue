@@ -404,8 +404,8 @@ onMounted(async () => {
       novalidate
       @submit.prevent="submitForm"
     >
-      <AppLogo width="40" height="40" class="mx-auto mb-3 size-10" />
-      <h1 class="text-center text-page-title">
+      <AppLogo width="48" height="48" alt="" class="mx-auto mb-3 size-12" />
+      <h1 class="text-center text-page-title font-extrabold tracking-tight">
         {{ config.branding.appName }}
       </h1>
 

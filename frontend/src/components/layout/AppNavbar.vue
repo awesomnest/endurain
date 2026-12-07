@@ -63,10 +63,10 @@ const profileRoute = computed<RouteLocationRaw>(() =>
       <!-- Brand -->
       <RouterLink
         :to="{ name: 'home' }"
-        class="flex items-center gap-2 font-medium text-foreground"
+        class="flex items-center gap-2 font-extrabold tracking-tight text-foreground"
       >
-        <AppLogo width="24" height="24" class="size-6" />
-        <span>{{ config.branding.appName }}</span>
+        <AppLogo width="28" height="28" alt="" class="size-7" />
+        <span class="text-lg leading-none">{{ config.branding.appName }}</span>
       </RouterLink>
 
       <!-- Primary nav (desktop, authenticated) -->
@@ -77,8 +77,10 @@ const profileRoute = computed<RouteLocationRaw>(() =>
             <DropdownMenuTrigger
               :class="
                 cn(
-                  'flex cursor-pointer items-center gap-1.5 rounded-input px-3 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground focus:outline-none focus-visible:ring-3 focus-visible:ring-ring/30',
-                  isLinkActive(link) ? 'text-foreground' : 'text-muted-foreground',
+                  'flex cursor-pointer items-center gap-1.5 rounded-input px-3 py-1.5 text-sm transition-colors hover:bg-accent hover:text-accent-foreground focus:outline-none focus-visible:ring-3 focus-visible:ring-ring/30',
+                  isLinkActive(link)
+                    ? 'bg-brand-light font-medium text-brand-mid dark:bg-brand-dark-surface dark:text-brand-dark-foreground'
+                    : 'text-muted-foreground',
                 )
               "
             >
@@ -102,8 +104,10 @@ const profileRoute = computed<RouteLocationRaw>(() =>
             :to="{ name: link.name }"
             :class="
               cn(
-                'flex items-center gap-1.5 rounded-input px-3 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground',
-                isLinkActive(link) ? 'text-foreground' : 'text-muted-foreground',
+                'flex items-center gap-1.5 rounded-input px-3 py-1.5 text-sm transition-colors hover:bg-accent hover:text-accent-foreground',
+                isLinkActive(link)
+                  ? 'bg-brand-light font-medium text-brand-mid dark:bg-brand-dark-surface dark:text-brand-dark-foreground'
+                  : 'text-muted-foreground',
               )
             "
           >
@@ -115,11 +119,11 @@ const profileRoute = computed<RouteLocationRaw>(() =>
 
       <!-- Right-aligned controls -->
       <div class="ms-auto flex items-center gap-2">
-        <!-- Locale/theme on desktop only; on mobile they live in the menu view. -->
+        <!-- Locale on desktop only (mobile has it in Menu); theme switcher stays one tap away everywhere. -->
         <div class="hidden items-center gap-2 lg:flex">
           <LocaleSwitcher />
-          <ThemeToggle />
         </div>
+        <ThemeToggle />
 
         <!-- Notifications: the desktop dropdown preview. On mobile the bottom
              nav's Alerts tab is the notifications entry point, so the navbar

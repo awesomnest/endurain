@@ -41,7 +41,7 @@ const activeEntry = computed(() => props.tabs.find((tab) => tab.value === active
           <span
             v-if="activeEntry?.dirty"
             role="img"
-            class="size-2 shrink-0 rounded-full bg-brand"
+            class="size-2 shrink-0 rounded-full bg-brand-pink"
             :aria-label="unsavedLabel"
           />
         </span>
@@ -54,7 +54,7 @@ const activeEntry = computed(() => props.tabs.find((tab) => tab.value === active
         <span
           v-if="tab.dirty"
           role="img"
-          class="size-2 shrink-0 rounded-full bg-brand"
+          class="size-2 shrink-0 rounded-full bg-brand-pink"
           :aria-label="unsavedLabel"
         />
         <Check v-if="tab.value === active" class="ml-auto size-4 shrink-0" aria-hidden="true" />
@@ -68,7 +68,7 @@ const activeEntry = computed(() => props.tabs.find((tab) => tab.value === active
       <span
         v-if="tab.dirty"
         role="img"
-        class="ml-2 size-2 rounded-full bg-brand"
+        class="ml-2 size-2 rounded-full bg-brand-pink"
         :aria-label="unsavedLabel"
       />
     </TabsTrigger>

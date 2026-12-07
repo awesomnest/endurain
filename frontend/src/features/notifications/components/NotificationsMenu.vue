@@ -104,7 +104,7 @@ function refetchList(): void {
       <Bell class="size-5" />
       <span
         v-if="unreadBadge"
-        class="absolute -end-0.5 -top-0.5 inline-flex min-w-4 items-center justify-center rounded-full bg-brand px-1 text-micro font-medium leading-4 text-white"
+        class="absolute -end-0.5 -top-0.5 inline-flex min-w-4 items-center justify-center rounded-full bg-brand-pink px-1 text-micro font-medium leading-4 text-white"
         aria-hidden="true"
       >
         {{ unreadBadge }}
@@ -172,7 +172,7 @@ function refetchList(): void {
       <div class="border-t border-border p-1">
         <RouterLink
           :to="{ name: 'notifications' }"
-          class="flex items-center justify-center gap-1.5 rounded-input px-3 py-2 text-sm font-medium text-primary hover:bg-accent"
+          class="flex items-center justify-center gap-1.5 rounded-input px-3 py-2 text-sm font-medium text-brand-mid hover:bg-accent dark:text-brand-dark-foreground"
         >
           {{ t('notifications.seeAll') }}
           <ArrowRight class="size-4" aria-hidden="true" />

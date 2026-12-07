@@ -11,7 +11,7 @@ export const metricPillValueVariants = cva('text-metric font-medium leading-tigh
       effort: 'text-effort',
       info: 'text-info',
       goal: 'text-goal',
-      brand: 'text-brand',
+      brand: 'text-brand-mid dark:text-brand-dark-foreground',
     },
   },
   defaultVariants: {

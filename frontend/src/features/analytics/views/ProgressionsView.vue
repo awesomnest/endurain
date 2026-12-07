@@ -20,12 +20,14 @@ import {
   useBestEffortsQuery,
   useYearProgressionsQuery,
 } from '@/features/analytics/composables/useAnalytics'
+import { useTheme } from '@/composables/useTheme'
 import { formatDurationClock } from '@/features/analytics/utils/formatters'
 import { themeColor } from '@/lib/themeColor'
 import { formatMediumDate } from '@/utils/datetime'
 import { formatFixed, formatNumber } from '@/utils/formatNumber'
 
 const { t, locale } = useI18n()
+const { theme } = useTheme()
 
 const metric = ref<ProgressionMetric>('distance')
 const sport = ref<SportFilter>('all')
@@ -37,14 +39,17 @@ const effortsQuery = useBestEffortsQuery(sport)
 const progressions = computed(() => progressionsQuery.data.value ?? null)
 const efforts = computed(() => effortsQuery.data.value ?? null)
 
-const yearPalette = computed(() => [
-  themeColor('--color-brand'),
-  themeColor('--color-info'),
-  themeColor('--color-effort'),
-  themeColor('--color-hr'),
-  themeColor('--color-cadence'),
-  themeColor('--color-goal'),
-])
+const yearPalette = computed(() => {
+  void theme.value
+  return [
+    themeColor('--color-brand'),
+    themeColor('--color-brand-pink'),
+    themeColor('--color-info'),
+    themeColor('--color-goal'),
+    themeColor('--color-cadence'),
+    themeColor('--color-effort'),
+  ]
+})
 
 function scaleProgressionValue(value: number, activeMetric: ProgressionMetric): number {
   switch (activeMetric) {
@@ -86,7 +91,7 @@ const progressionChartConfig = computed<ChartConfiguration>(() => {
   const monthLabels = Array.from({ length: maxDay }, (_, i) => `D${i + 1}`)
 
   const datasets = series.map((yr, idx) => {
-    const color = yearPalette.value[idx % yearPalette.value.length] ?? '#1d9e75'
+    const color = yearPalette.value[idx % yearPalette.value.length] ?? '#ca8a04'
     const byDay = new Map(
       yr.points.map((pt) => [
         pt.dayOfYear,
@@ -305,7 +310,7 @@ const progressionChartConfig = computed<ChartConfiguration>(() => {
                   <td class="px-3 py-2.5">
                     <RouterLink
                       :to="{ name: 'activity', params: { id: effort.activityId } }"
-                      class="inline-flex items-center gap-1 text-foreground underline-offset-4 hover:text-brand hover:underline"
+                      class="inline-flex items-center gap-1 text-foreground underline-offset-4 hover:text-brand-mid hover:underline dark:hover:text-brand-dark-foreground"
                     >
                       <span>{{ t('analytics.common.viewActivity') }}</span>
                       <ExternalLink class="size-3.5 shrink-0 opacity-70" aria-hidden="true" />

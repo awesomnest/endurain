@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
+import ThemeToggle from '@/components/ThemeToggle.vue'
 import { APP_VERSION } from '@/constants/appVersion'
 
 /**
@@ -22,8 +23,12 @@ const { t } = useI18n()
 <template>
   <section class="mx-auto w-full max-w-7xl">
     <div
-      class="grid overflow-hidden rounded-card border border-border bg-card p-3 lg:grid-cols-2 lg:gap-3"
+      class="relative grid overflow-hidden rounded-card border border-border bg-card p-3 lg:grid-cols-2 lg:gap-3"
     >
+      <div class="absolute end-4 top-4 z-10">
+        <ThemeToggle />
+      </div>
+
       <!-- Brand photo, hidden on small screens where the form shows its own
            taglines/subtitle. The scrim keeps the overlay legible over any
            user-supplied photo. -->

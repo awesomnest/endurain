@@ -14,11 +14,13 @@ import { LoadingState } from '@/components/ui/loading-state'
 import { Select } from '@/components/ui/select'
 import AnalyticsChartCanvas from '@/features/analytics/components/AnalyticsChartCanvas.vue'
 import { useZoneDistributionQuery } from '@/features/analytics/composables/useAnalytics'
+import { useTheme } from '@/composables/useTheme'
 import { formatDurationCompact } from '@/features/analytics/utils/formatters'
 import { themeColor } from '@/lib/themeColor'
 import { formatFixed } from '@/utils/formatNumber'
 
 const { t } = useI18n()
+const { theme } = useTheme()
 
 const metric = ref<ZoneMetric>('hr')
 const timeframe = ref<ZoneTimeframe>('90d')
@@ -27,19 +29,22 @@ const sport = ref<SportFilter>('all')
 const zonesQuery = useZoneDistributionQuery(metric, timeframe, sport)
 const distribution = computed(() => zonesQuery.data.value ?? null)
 
-const zoneColors = computed(() => [
-  themeColor('--color-info'),
-  themeColor('--color-brand'),
-  themeColor('--color-goal'),
-  themeColor('--color-effort'),
-  themeColor('--color-hr-zone-4'),
-  themeColor('--color-hr'),
-  themeColor('--color-cadence'),
-])
+const zoneColors = computed(() => {
+  void theme.value
+  return [
+    themeColor('--color-info'),
+    themeColor('--color-brand'),
+    themeColor('--color-goal'),
+    themeColor('--color-effort'),
+    themeColor('--color-hr-zone-4'),
+    themeColor('--color-brand-pink'),
+    themeColor('--color-cadence'),
+  ]
+})
 
 function colorForZone(index: number): string {
   const palette = zoneColors.value
-  return palette[index % palette.length] ?? '#1d9e75'
+  return palette[index % palette.length] ?? '#ca8a04'
 }
 
 const weeklyChartConfig = computed<ChartConfiguration>(() => {

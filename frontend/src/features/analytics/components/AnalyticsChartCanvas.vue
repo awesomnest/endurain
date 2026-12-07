@@ -2,6 +2,8 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Chart, ChartConfiguration } from 'chart.js'
 
+import { useTheme } from '@/composables/useTheme'
+
 const props = withDefaults(
   defineProps<{
     /** Chart.js configuration to render. */
@@ -14,10 +16,17 @@ const props = withDefaults(
   { heightClass: 'h-72' },
 )
 
+const { theme } = useTheme()
 const canvasEl = ref<HTMLCanvasElement | null>(null)
 let chartInstance: Chart | null = null
 let chartCtor: (typeof import('chart.js/auto'))['default'] | null = null
 let isDisposed = false
+
+function applyChartThemeDefaults(ctor: (typeof import('chart.js/auto'))['default']): void {
+  const isDark = theme.value === 'dark'
+  ctor.defaults.color = isDark ? '#9ca3af' : '#4b5563'
+  ctor.defaults.borderColor = isDark ? 'rgba(55, 65, 81, 0.55)' : 'rgba(229, 231, 235, 0.85)'
+}
 
 async function renderChart(): Promise<void> {
   if (isDisposed || !canvasEl.value) {
@@ -33,6 +42,8 @@ async function renderChart(): Promise<void> {
     return
   }
 
+  applyChartThemeDefaults(chartCtor)
+
   if (chartInstance) {
     chartInstance.destroy()
     chartInstance = null
@@ -46,7 +57,7 @@ onMounted(() => {
 })
 
 watch(
-  () => props.config,
+  [() => props.config, theme],
   () => {
     void renderChart()
   },

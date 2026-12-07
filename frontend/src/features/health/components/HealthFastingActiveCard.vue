@@ -78,7 +78,7 @@ const targetLabel = computed(() =>
   <Card class="flex flex-col gap-3">
     <div class="flex items-start justify-between gap-2">
       <div class="flex items-center gap-2">
-        <Clock class="size-4 text-brand-mid" aria-hidden="true" />
+        <Clock class="size-4 text-brand-mid dark:text-brand-dark-foreground" aria-hidden="true" />
         <h2 class="text-section-heading">{{ t('health.fasting.active.title') }}</h2>
       </div>
       <Badge v-if="entry.fastingType" variant="info">{{
@@ -108,7 +108,7 @@ const targetLabel = computed(() =>
         aria-valuemax="100"
       >
         <div
-          class="h-full rounded-full bg-brand-mid transition-[width]"
+          class="h-full rounded-full bg-brand transition-[width]"
           :style="{ width: `${progressPct}%` }"
         />
       </div>

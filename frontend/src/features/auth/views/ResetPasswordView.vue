@@ -187,7 +187,7 @@ onMounted(() => {
 
         <RouterLink
           :to="{ name: 'login' }"
-          class="mt-4 text-center text-meta text-primary hover:underline"
+          class="mt-4 text-center text-meta text-brand-mid hover:underline dark:text-brand-dark-foreground"
         >
           {{ t('resetPassword.backToLogin') }}
         </RouterLink>

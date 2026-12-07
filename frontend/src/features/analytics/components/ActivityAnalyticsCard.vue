@@ -103,7 +103,7 @@ const zoneColors = computed(() => [
 
 function colorForZone(index: number): string {
   const palette = zoneColors.value
-  return palette[index % palette.length] ?? '#1d9e75'
+  return palette[index % palette.length] ?? '#ca8a04'
 }
 
 function zoneTabLabel(metric: ZoneMetric): string {

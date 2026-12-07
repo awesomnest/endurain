@@ -5,43 +5,32 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Endurain design tokens — single source of truth for visual design.
- * See devdocs/UX_INCREMENTAL_MIGRATION_PLAN.md § 12.4.
+ * tadej design tokens — single source of truth for visual design.
+ * Palette: Midnight Navy (#111827), Maillot Jaune Yellow (#FACC15), Maglia Rosa Pink (#EC4899).
  */
 @theme {
-  /* Brand — Teal */
-  --color-brand-light: #e1f5ee;
-  --color-brand: #1d9e75;
-  --color-brand-mid: #0f6e56;
-  --color-brand-dark: #085041;
-  --color-brand-dark-foreground: #5dcaa5;
-  --color-brand-dark-surface: #04342c;
+  /* Brand — Maillot Jaune Yellow & Maglia Rosa Pink */
+  --color-brand-light: #fef9c3;
+  --color-brand-hover: #eab308;
+  --color-brand-dark: #713f12;
+  --color-brand-dark-foreground: #facc15;
+  --color-brand-dark-surface: #2d2510;
+  --color-brand-pink: #ec4899;
+  --color-brand-pink-hover: #db2777;
 
   /* Semantic accents */
-  --color-effort: #ef9f27;
-  --color-hr: #e24b4a;
-  --color-info: #378add;
-  --color-goal: #639922;
+  --color-effort: #f59e0b;
+  --color-hr: #ef4444;
+  --color-info: #3b82f6;
+  --color-goal: #10b981;
   --color-hr-zone-4: #f97316;
   --color-cadence: #a855f7;
   --color-temperature: #f97316;
 
-  /* Neutrals — warm gray */
-  --color-surface: #f1efe8;
+  /* Neutrals */
+  --color-surface: #f8fafc;
   --color-surface-card: #ffffff;
-  --color-ink: #2c2c2a;
-
-  /* Activity badges — conventional sport colours: running red, cycling green, swimming blue */
-  --color-activity-running-bg: #fbe9e8;
-  --color-activity-running-text: #b42318;
-  --color-activity-cycling-bg: #e9f4dc;
-  --color-activity-cycling-text: #466e15;
-  --color-activity-swimming-bg: #e6f1fb;
-  --color-activity-swimming-text: #185fa5;
-  --color-activity-hiking-bg: #faeeda;
-  --color-activity-hiking-text: #854f0b;
-  --color-activity-other-bg: #f1efe8;
-  --color-activity-other-text: #5f5e5a;
+  --color-ink: #111827;
 
   /* Typography */
   --font-sans: 'Inter Variable', system-ui, sans-serif;
@@ -75,9 +64,8 @@
 
 /*
  * Semantic typography scale — single source of truth for the recurring text
- * roles across screens. See devdocs/UX_INCREMENTAL_MIGRATION_PLAN.md § 12.
- * Colors resolve through the theme tokens, so every role stays dark-aware
- * without per-usage `dark:` variants.
+ * roles across screens. Colors resolve through the theme tokens, so every role
+ * stays dark-aware without per-usage `dark:` variants.
  */
 @utility text-page-title {
   @apply text-[26px] font-medium text-foreground;
@@ -133,66 +121,117 @@
 }
 
 /*
- * shadcn-vue semantic layer, wired to the Endurain palette so primitives
- * added under src/components/ui/ render with the brand colors out of the box.
+ * shadcn-vue semantic layer, wired to the tadej palette so primitives
+ * under src/components/ui/ render with crisp contrast in both Light and Dark mode.
  */
 :root {
+  color-scheme: light;
   --radius: 0.5rem;
 
-  --background: #f1efe8;
-  --foreground: #2c2c2a;
+  /* Light Mode surfaces */
+  --background: #f8fafc;
+  --foreground: #111827;
   --card: #ffffff;
-  --card-foreground: #2c2c2a;
+  --card-foreground: #111827;
   --popover: #ffffff;
-  --popover-foreground: #2c2c2a;
-  --primary: #1d9e75;
-  --primary-foreground: #ffffff;
-  --secondary: #e1f5ee;
-  --secondary-foreground: #0f6e56;
-  --muted: #f1efe8;
-  --muted-foreground: #888780;
-  --accent: #e1f5ee;
-  --accent-foreground: #0f6e56;
-  --destructive: #e24b4a;
+  --popover-foreground: #111827;
+
+  /* Primary CTA: Maillot Jaune Yellow with Midnight Navy ink (12.5:1 contrast) */
+  --primary: #facc15;
+  --primary-foreground: #111827;
+
+  /* High-contrast brand tokens for icons, charts, links, and active states on light surfaces */
+  --brand: #ca8a04;
+  --brand-mid: #a16207;
+  --color-brand: #ca8a04;
+  --color-brand-mid: #a16207;
+  --color-brand-pink: #ec4899;
+
+  --secondary: #fef9c3;
+  --secondary-foreground: #854d0e;
+  --muted: #f1f5f9;
+  --muted-foreground: #4b5563;
+  --accent: #f1f5f9;
+  --accent-foreground: #111827;
+  --destructive: #dc2626;
   --destructive-foreground: #ffffff;
   --warning: #d97706;
   --sleep-awake: #9ca3af;
   --sleep-rem: #60a5fa;
   --sleep-light: #2563eb;
   --sleep-deep: #1e40af;
-  --border: rgba(0, 0, 0, 0.08);
-  --input: rgba(0, 0, 0, 0.15);
-  --ring: #1d9e75;
+  --border: #e5e7eb;
+  --input: #d1d5db;
+  --ring: #ca8a04;
+
+  /* Activity badges — light mode */
+  --activity-running-bg: #fee2e2;
+  --activity-running-text: #b91c1c;
+  --activity-cycling-bg: #fef9c3;
+  --activity-cycling-text: #854d0e;
+  --activity-swimming-bg: #dbeafe;
+  --activity-swimming-text: #1d4ed8;
+  --activity-hiking-bg: #ffedd5;
+  --activity-hiking-text: #9a3412;
+  --activity-other-bg: #f1f5f9;
+  --activity-other-text: #475569;
 }
 
 .dark {
-  --background: #18181b;
-  --foreground: #f4f4f5;
-  --card: #27272a;
-  --card-foreground: #f4f4f5;
-  --popover: #27272a;
-  --popover-foreground: #f4f4f5;
-  --primary: #5dcaa5;
-  --primary-foreground: #04342c;
-  --secondary: #04342c;
-  --secondary-foreground: #5dcaa5;
-  --muted: #27272a;
-  --muted-foreground: #a1a1aa;
-  --accent: #04342c;
-  --accent-foreground: #5dcaa5;
-  --destructive: #e24b4a;
+  color-scheme: dark;
+
+  /* Midnight Navy Dark Mode surfaces */
+  --background: #0b1120;
+  --foreground: #f9fafb;
+  --card: #111827;
+  --card-foreground: #f9fafb;
+  --popover: #1f2937;
+  --popover-foreground: #f9fafb;
+
+  /* Primary CTA: Maillot Jaune Yellow with Midnight Navy ink */
+  --primary: #facc15;
+  --primary-foreground: #111827;
+
+  /* Luminous Maillot Jaune tokens on Midnight Navy */
+  --brand: #facc15;
+  --brand-mid: #facc15;
+  --color-brand: #facc15;
+  --color-brand-mid: #facc15;
+  --color-brand-pink: #ec4899;
+
+  --secondary: #2d2510;
+  --secondary-foreground: #facc15;
+  --muted: #1f2937;
+  --muted-foreground: #9ca3af;
+  --accent: #1f2937;
+  --accent-foreground: #f9fafb;
+  --destructive: #ef4444;
   --destructive-foreground: #ffffff;
   --warning: #fbbf24;
-  --sleep-awake: #a1a1aa;
+  --sleep-awake: #9ca3af;
   --sleep-rem: #93c5fd;
   --sleep-light: #3b82f6;
   --sleep-deep: #2563eb;
-  --border: rgba(255, 255, 255, 0.08);
-  --input: rgba(255, 255, 255, 0.15);
-  --ring: #5dcaa5;
+  --border: #374151;
+  --input: #374151;
+  --ring: #facc15;
+
+  /* Activity badges — dark mode (deep tinted surfaces with crisp text) */
+  --activity-running-bg: rgba(239, 68, 68, 0.18);
+  --activity-running-text: #fca5a5;
+  --activity-cycling-bg: rgba(250, 204, 21, 0.16);
+  --activity-cycling-text: #fde047;
+  --activity-swimming-bg: rgba(59, 130, 246, 0.18);
+  --activity-swimming-text: #93c5fd;
+  --activity-hiking-bg: rgba(249, 115, 22, 0.18);
+  --activity-hiking-text: #fdba74;
+  --activity-other-bg: #1f2937;
+  --activity-other-text: #d1d5db;
 }
 
 @theme inline {
+  --color-brand: var(--brand);
+  --color-brand-mid: var(--brand-mid);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -217,6 +256,17 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+
+  --color-activity-running-bg: var(--activity-running-bg);
+  --color-activity-running-text: var(--activity-running-text);
+  --color-activity-cycling-bg: var(--activity-cycling-bg);
+  --color-activity-cycling-text: var(--activity-cycling-text);
+  --color-activity-swimming-bg: var(--activity-swimming-bg);
+  --color-activity-swimming-text: var(--activity-swimming-text);
+  --color-activity-hiking-bg: var(--activity-hiking-bg);
+  --color-activity-hiking-text: var(--activity-hiking-text);
+  --color-activity-other-bg: var(--activity-other-bg);
+  --color-activity-other-text: var(--activity-other-text);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

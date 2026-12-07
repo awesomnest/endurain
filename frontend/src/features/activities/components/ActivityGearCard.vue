@@ -118,7 +118,7 @@ async function removeGear(): Promise<void> {
     <RouterLink
       v-if="activity.gearId"
       :to="{ name: 'gear', params: { id: activity.gearId } }"
-      class="self-start text-body text-brand hover:underline"
+      class="self-start text-body text-brand-mid hover:underline dark:text-brand-dark-foreground"
     >
       {{ currentGear?.nickname ?? t('activities.gear.loading') }}
     </RouterLink>

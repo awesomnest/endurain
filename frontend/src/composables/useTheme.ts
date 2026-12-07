@@ -1,28 +1,40 @@
 import { readonly, ref } from 'vue'
 
-import { getStorageItem, setStorageItem } from '@/lib/storage'
+import { getStorageItem, removeStorageItem, setStorageItem } from '@/lib/storage'
 
 const STORAGE_KEY = 'theme'
 
-type Theme = 'light' | 'dark'
+export type Theme = 'light' | 'dark'
+export type ThemePreference = Theme | 'system'
 
 const theme = ref<Theme>('light')
+const preference = ref<ThemePreference>('system')
 let initialized = false
 
+function systemPrefersDark(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches
+  )
+}
+
 /**
- * Applies the given theme to the document root.
+ * Applies the resolved theme to the document root.
  *
- * @param value - The theme to apply.
+ * @param value - The resolved theme to apply.
  */
 function applyTheme(value: Theme): void {
   theme.value = value
-  document.documentElement.classList.toggle('dark', value === 'dark')
+  if (typeof document !== 'undefined') {
+    document.documentElement.classList.toggle('dark', value === 'dark')
+  }
 }
 
 /**
  * Resolves and applies the initial theme synchronously. Call once, as early
  * as possible during bootstrap, so the correct theme is set before first
- * paint (no flash of the wrong color scheme).
+ * paint (paired with `/theme-init.js` in `index.html` to eliminate any flash).
  */
 export function initTheme(): void {
   if (initialized) {
@@ -30,13 +42,20 @@ export function initTheme(): void {
   }
   initialized = true
 
-  const stored = getStorageItem<Theme>(STORAGE_KEY)
-  const media = window.matchMedia('(prefers-color-scheme: dark)')
-  applyTheme(stored ?? (media.matches ? 'dark' : 'light'))
+  const stored = getStorageItem<ThemePreference>(STORAGE_KEY)
+  const resolvedPref: ThemePreference = stored === 'light' || stored === 'dark' ? stored : 'system'
+  preference.value = resolvedPref
 
-  // Follow OS changes only while the user has expressed no explicit preference.
-  media.addEventListener('change', (event) => {
-    if (getStorageItem<Theme>(STORAGE_KEY) === null) {
+  const media =
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-color-scheme: dark)')
+      : null
+
+  applyTheme(resolvedPref === 'system' ? (media?.matches ? 'dark' : 'light') : resolvedPref)
+
+  // Follow OS changes while the user has chosen System (or no explicit override).
+  media?.addEventListener('change', (event) => {
+    if (preference.value === 'system') {
       applyTheme(event.matches ? 'dark' : 'light')
     }
   })
@@ -45,25 +64,49 @@ export function initTheme(): void {
 /**
  * Dark-mode controller backed by the `dark` class on `<html>`.
  *
- * @returns The read-only reactive `theme` plus `toggle` and `setTheme`.
+ * Supports explicit `light` / `dark` overrides as well as `system` (follows
+ * `prefers-color-scheme`), persisted in `localStorage`.
+ *
+ * @returns Reactive `theme` (resolved), `preference`, `setPreference`, `setTheme`, and `toggle`.
  */
 export function useTheme() {
   /**
-   * Sets and persists an explicit theme preference.
+   * Sets and persists a theme preference (`light`, `dark`, or `system`).
+   *
+   * @param value - The preference to activate.
+   */
+  function setPreference(value: ThemePreference): void {
+    preference.value = value
+    if (value === 'system') {
+      removeStorageItem(STORAGE_KEY)
+      applyTheme(systemPrefersDark() ? 'dark' : 'light')
+    } else {
+      setStorageItem(STORAGE_KEY, value)
+      applyTheme(value)
+    }
+  }
+
+  /**
+   * Sets and persists an explicit light or dark theme preference.
    *
    * @param value - The theme to activate.
    */
   function setTheme(value: Theme): void {
-    applyTheme(value)
-    setStorageItem(STORAGE_KEY, value)
+    setPreference(value)
   }
 
   /**
    * Toggles between light and dark themes, persisting the choice.
    */
   function toggle(): void {
-    setTheme(theme.value === 'dark' ? 'light' : 'dark')
+    setPreference(theme.value === 'dark' ? 'light' : 'dark')
   }
 
-  return { theme: readonly(theme), toggle, setTheme }
+  return {
+    theme: readonly(theme),
+    preference: readonly(preference),
+    toggle,
+    setTheme,
+    setPreference,
+  }
 }

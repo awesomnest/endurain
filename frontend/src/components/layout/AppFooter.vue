@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowUpRight } from '@lucide/vue'
 
+import AppLogo from '@/components/AppLogo.vue'
 import { useAppConfig, useFeatureFlags } from '@/features/config/composables/useAppConfig'
 import { APP_VERSION } from '@/constants/appVersion'
 import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
@@ -29,7 +30,7 @@ const projectLinks = computed(() => [
 ])
 
 const linkClass =
-  'inline-flex min-h-11 items-center gap-1.5 text-sm text-foreground hover:text-primary lg:min-h-8'
+  'inline-flex min-h-11 items-center gap-1.5 text-sm text-foreground hover:text-brand-mid dark:hover:text-brand-dark-foreground lg:min-h-8'
 </script>
 
 <template>
@@ -37,7 +38,12 @@ const linkClass =
     <div class="mx-auto flex w-full max-w-7xl flex-col gap-6 px-3 py-6 lg:py-8">
       <div class="grid grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-[2fr_1fr_1fr] lg:gap-8">
         <div class="col-span-2 flex flex-col items-start gap-2 lg:col-span-1">
-          <span class="text-section-heading">{{ config.branding.appName }}</span>
+          <div class="flex items-center gap-2">
+            <AppLogo width="24" height="24" alt="" class="size-6" />
+            <span class="text-section-heading font-extrabold tracking-tight">{{
+              config.branding.appName
+            }}</span>
+          </div>
           <p class="max-w-xs text-sm text-muted-foreground">
             {{ t('login.tagline1') }}<br />{{ t('login.tagline2') }}
           </p>

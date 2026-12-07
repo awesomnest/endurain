@@ -21,12 +21,14 @@ import {
   useEddingtonQuery,
   useRewindQuery,
 } from '@/features/analytics/composables/useAnalytics'
+import { useTheme } from '@/composables/useTheme'
 import { formatDistanceKm, formatDurationCompact } from '@/features/analytics/utils/formatters'
 import { themeColor } from '@/lib/themeColor'
 import { formatMediumDate } from '@/utils/datetime'
 import { formatFixed, formatNumber } from '@/utils/formatNumber'
 
 const { t, locale } = useI18n()
+const { theme } = useTheme()
 
 const MONTH_SHORT_LABELS = [
   'Jan',
@@ -64,10 +66,11 @@ const mostActiveMonthLabel = computed(() => {
 })
 
 const monthlyChartConfig = computed<ChartConfiguration>(() => {
+  void theme.value
   const monthly = rewind.value?.monthly ?? []
   const byMonth = new Map(monthly.map((row) => [row.month, row]))
   const brand = themeColor('--color-brand')
-  const info = themeColor('--color-info')
+  const pink = themeColor('--color-brand-pink')
 
   const distancesKm = MONTH_SHORT_LABELS.map((_, idx) => {
     const row = byMonth.get(idx + 1)
@@ -92,8 +95,8 @@ const monthlyChartConfig = computed<ChartConfiguration>(() => {
           type: 'line',
           label: t('analytics.common.activities'),
           data: counts,
-          borderColor: info,
-          backgroundColor: info,
+          borderColor: pink,
+          backgroundColor: pink,
           borderWidth: 2,
           pointRadius: 3,
           tension: 0.25,
@@ -127,6 +130,7 @@ const monthlyChartConfig = computed<ChartConfiguration>(() => {
 })
 
 const sportChartConfig = computed<ChartConfiguration>(() => {
+  void theme.value
   const breakdown = rewind.value?.bySport ?? []
   const brand = themeColor('--color-brand')
 
@@ -160,6 +164,7 @@ const sportChartConfig = computed<ChartConfiguration>(() => {
 })
 
 const eddingtonChartConfig = computed<ChartConfiguration>(() => {
+  void theme.value
   const ed = eddington.value
   if (!ed) {
     return { type: 'bar', data: { labels: [], datasets: [] } }
@@ -349,7 +354,7 @@ const eddingtonChartConfig = computed<ChartConfiguration>(() => {
                   name: 'activity',
                   params: { id: rewind.longestDistanceActivity.activityId },
                 }"
-                class="inline-flex items-center gap-1 text-item-title hover:text-brand hover:underline"
+                class="inline-flex items-center gap-1 text-item-title hover:text-brand-mid hover:underline dark:hover:text-brand-dark-foreground"
               >
                 <span class="truncate">
                   {{ formatDistanceKm(rewind.longestDistanceActivity.value, 1) }} km
@@ -371,7 +376,7 @@ const eddingtonChartConfig = computed<ChartConfiguration>(() => {
                   name: 'activity',
                   params: { id: rewind.biggestClimbActivity.activityId },
                 }"
-                class="inline-flex items-center gap-1 text-item-title hover:text-brand hover:underline"
+                class="inline-flex items-center gap-1 text-item-title hover:text-brand-mid hover:underline dark:hover:text-brand-dark-foreground"
               >
                 <span class="truncate">
                   {{ formatNumber(Math.round(rewind.biggestClimbActivity.value)) }} m
@@ -393,7 +398,7 @@ const eddingtonChartConfig = computed<ChartConfiguration>(() => {
                   name: 'activity',
                   params: { id: rewind.hardestEffortActivity.activityId },
                 }"
-                class="inline-flex items-center gap-1 text-item-title hover:text-brand hover:underline"
+                class="inline-flex items-center gap-1 text-item-title hover:text-brand-mid hover:underline dark:hover:text-brand-dark-foreground"
               >
                 <span class="truncate">
                   {{ formatFixed(rewind.hardestEffortActivity.value, 1) }}

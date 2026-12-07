@@ -18,14 +18,14 @@ import { numberLocale } from '@/utils/formatNumber'
 
 Chart.register(...registerables, zoomPlugin)
 
-/** Design-token-aligned series palette, brand teal first. */
+/** Design-token-aligned series palette, Maillot Jaune gold and Maglia Rosa pink first. */
 export const DEFAULT_CHART_PALETTE: readonly string[] = [
-  '#1d9e75',
-  '#2563eb',
-  '#f59e0b',
-  '#ef4444',
+  '#ca8a04',
+  '#ec4899',
+  '#3b82f6',
+  '#10b981',
   '#8b5cf6',
-  '#14b8a6',
+  '#f97316',
 ]
 
 /** Configuration for the Chart.js provider. */
@@ -49,7 +49,7 @@ function colorFor(index: number, explicit: string | undefined, palette: readonly
   }
   // The literal fallback guards the (impossible in practice) empty-palette case
   // so the return type stays a non-nullable string under noUncheckedIndexedAccess.
-  return palette[index % palette.length] ?? DEFAULT_CHART_PALETTE[0] ?? '#1d9e75'
+  return palette[index % palette.length] ?? DEFAULT_CHART_PALETTE[0] ?? '#ca8a04'
 }
 
 /** Converts a 6-digit hex colour to an `rgba()` string at the given alpha. */
@@ -189,6 +189,13 @@ export function buildChartConfiguration(
   }
 }
 
+function applyChartThemeDefaults(): void {
+  const isDark =
+    typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+  Chart.defaults.color = isDark ? '#9ca3af' : '#4b5563'
+  Chart.defaults.borderColor = isDark ? 'rgba(55, 65, 81, 0.55)' : 'rgba(229, 231, 235, 0.85)'
+}
+
 /**
  * Creates a Chart.js-backed chart provider.
  *
@@ -204,12 +211,31 @@ export function createChartJsChartProvider(config: ChartJsChartProviderConfig = 
       const canvas = document.createElement('canvas')
       target.replaceChildren(canvas)
 
+      applyChartThemeDefaults()
+      let latestOptions = options
       const initialConfig = buildChartConfiguration(options, palette)
       let currentType = initialConfig.type
       let chart = new Chart(canvas, initialConfig)
 
+      let observer: MutationObserver | null = null
+      if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
+        observer = new MutationObserver(() => {
+          applyChartThemeDefaults()
+          const nextConfig = buildChartConfiguration(latestOptions, palette)
+          chart.destroy()
+          chart = new Chart(canvas, nextConfig)
+          currentType = nextConfig.type
+        })
+        observer.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ['class'],
+        })
+      }
+
       return {
         update(next: ChartRenderOptions): void {
+          latestOptions = next
+          applyChartThemeDefaults()
           const nextConfig = buildChartConfiguration(next, palette)
           // Chart.js can't swap a chart's geometry in place, so recreate when
           // the kind changes; otherwise patch the data and re-render.
@@ -224,6 +250,8 @@ export function createChartJsChartProvider(config: ChartJsChartProviderConfig = 
           chart.update()
         },
         destroy(): void {
+          observer?.disconnect()
+          observer = null
           chart.destroy()
         },
       }

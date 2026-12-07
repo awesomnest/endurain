@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 48" fill="none">
+  <rect width="48" height="48" rx="12" fill="#111827"/>
+  <path d="M12 13H38L35.5 19H12V13Z" fill="#FACC15"/>
+  <rect x="21" y="19" width="6" height="18" fill="#FFFFFF"/>
+  <circle cx="34.5" cy="30.5" r="3.2" fill="#EC4899"/>
+  <text x="60" y="34.5" fill="#111827" font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="31" font-weight="800" letter-spacing="-0.8">tadej</text>
+</svg>

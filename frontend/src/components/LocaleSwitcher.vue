@@ -18,7 +18,7 @@ async function onChange(event: Event): Promise<void> {
     <select
       id="locale-select"
       :value="locale"
-      class="rounded-input border border-input bg-background px-2 py-1.5 text-meta text-foreground"
+      class="rounded-input border border-input bg-card px-2 py-1.5 text-meta text-foreground dark:bg-muted/70"
       @change="onChange"
     >
       <option v-for="option in availableLocales" :key="option.code" :value="option.code">

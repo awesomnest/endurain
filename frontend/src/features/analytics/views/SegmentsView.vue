@@ -360,7 +360,7 @@ function onRematch(segment: PrivateSegment): void {
                   <td class="px-3 py-2.5">
                     <RouterLink
                       :to="{ name: 'activity', params: { id: effort.activityId } }"
-                      class="inline-flex items-center gap-1 text-foreground underline-offset-4 hover:text-brand hover:underline"
+                      class="inline-flex items-center gap-1 text-foreground underline-offset-4 hover:text-brand-mid hover:underline dark:hover:text-brand-dark-foreground"
                     >
                       <span>{{ t('analytics.common.viewActivity') }}</span>
                       <ExternalLink class="size-3.5 shrink-0 opacity-70" aria-hidden="true" />

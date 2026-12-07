@@ -318,6 +318,22 @@ class ZoneDistributionBucket(BaseModel):
     percentage: float = Field(ge=0.0, le=100.0, description="Percentage share of total zoned time (0-100)")
 
 
+class WeeklyZoneBucket(BaseModel):
+    """Aggregated training time per zone for one ISO week.
+
+    Attributes:
+        week_start: ISO Monday calendar date starting the week.
+        zones: Time in seconds per zone keyed by ``z1``..``zN``.
+        total_seconds: Total zoned time accumulated during this week in seconds.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    week_start: date = Field(description="ISO Monday calendar date starting this week")
+    zones: dict[str, float] = Field(description="Time in seconds per zone keyed by z1..zN")
+    total_seconds: float = Field(ge=0.0, description="Total zoned time accumulated in this week in seconds")
+
+
 class ZoneDistributionResponse(BaseModel):
     """Aggregated training time across physiological zones.
 
@@ -327,6 +343,7 @@ class ZoneDistributionResponse(BaseModel):
         days: Lookback window length in days.
         total_seconds: Total seconds accumulated across all zones.
         zones: Ordered per-zone time buckets.
+        weekly: Chronological per-week zone time breakdowns grouped by ISO Monday.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -336,6 +353,10 @@ class ZoneDistributionResponse(BaseModel):
     days: StrictInt = Field(ge=1, description="Lookback window in days")
     total_seconds: float = Field(ge=0.0, description="Total zoned time in seconds")
     zones: list[ZoneDistributionBucket]
+    weekly: list[WeeklyZoneBucket] = Field(
+        default_factory=list,
+        description="Chronological weekly zone breakdowns grouped by ISO Monday",
+    )
 
 
 class YearProgressionPoint(BaseModel):
@@ -735,6 +756,28 @@ class RewindHighlight(BaseModel):
     value: float = Field(ge=0.0, description="Highlight metric value in meters or stress score")
 
 
+class RewindMonthlySummary(BaseModel):
+    """Per-month activity totals for the Year-in-Review summary.
+
+    Attributes:
+        month: 1-based calendar month number (1..12).
+        activity_count: Number of activities completed in this month.
+        distance_m: Total distance in meters.
+        moving_time_s: Total moving time in seconds.
+        elevation_gain_m: Total elevation gain in meters.
+        stress_score: Total training stress score.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    month: StrictInt = Field(ge=1, le=12, description="1-based calendar month number (1-12)")
+    activity_count: StrictInt = Field(ge=0, description="Activity count in this month")
+    distance_m: float = Field(ge=0.0, description="Total distance in this month in meters")
+    moving_time_s: float = Field(ge=0.0, description="Total moving time in this month in seconds")
+    elevation_gain_m: float = Field(ge=0.0, description="Total elevation gain in this month in meters")
+    stress_score: float = Field(ge=0.0, description="Total training stress score in this month")
+
+
 class RewindResponse(BaseModel):
     """Year-in-Review comprehensive yearly summary.
 
@@ -749,6 +792,7 @@ class RewindResponse(BaseModel):
         longest_streak_days: Longest consecutive active-day streak in days.
         most_active_month: 1-based month number (1..12) with the most activities, or None.
         by_sport: Per-sport breakdown sorted by moving time descending.
+        monthly: Per-month calendar totals for all 12 months (1..12).
         longest_distance_activity: Activity with the greatest distance in meters.
         biggest_climb_activity: Activity with the greatest elevation gain in meters.
         hardest_effort_activity: Activity with the highest stress score.
@@ -775,6 +819,10 @@ class RewindResponse(BaseModel):
         description="Calendar month (1-12) with the highest activity count",
     )
     by_sport: list[RewindSportBreakdown]
+    monthly: list[RewindMonthlySummary] = Field(
+        default_factory=list,
+        description="Per-month totals covering all 12 calendar months (1-12)",
+    )
     longest_distance_activity: RewindHighlight | None = None
     biggest_climb_activity: RewindHighlight | None = None
     hardest_effort_activity: RewindHighlight | None = None

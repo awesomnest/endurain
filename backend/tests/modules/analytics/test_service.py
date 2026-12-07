@@ -241,6 +241,11 @@ class TestComputeAndQueryAnalytics:
             )
             assert hr_zones.total_seconds > 0.0
             assert len(hr_zones.zones) == 5
+            assert len(hr_zones.weekly) == 1
+            # 2026-05-01 (Fri) and 2026-05-02 (Sat) share ISO Monday 2026-04-27
+            assert hr_zones.weekly[0].week_start == date(2026, 4, 27)
+            assert set(hr_zones.weekly[0].zones.keys()) == {"z1", "z2", "z3", "z4", "z5"}
+            assert abs(hr_zones.weekly[0].total_seconds - hr_zones.total_seconds) < 0.1
 
             pwr_zones = service.get_zone_distribution(
                 _USER_ID,
@@ -252,6 +257,8 @@ class TestComputeAndQueryAnalytics:
             )
             assert pwr_zones.total_seconds > 0.0
             assert len(pwr_zones.zones) == 7
+            assert len(pwr_zones.weekly) == 1
+            assert set(pwr_zones.weekly[0].zones.keys()) == {"z1", "z2", "z3", "z4", "z5", "z6", "z7"}
 
             # Year progressions
             prog = service.get_year_progressions(
@@ -300,6 +307,114 @@ class TestComputeAndQueryAnalytics:
             assert rewind.longest_distance_activity.activity_id == act_ride_1.id
             assert rewind.peak_ctl > 0.0
             assert rewind.personal_records_count >= 1
+            assert len(rewind.monthly) == 12
+            assert [m.month for m in rewind.monthly] == list(range(1, 13))
+            may = rewind.monthly[4]
+            assert may.month == 5
+            assert may.activity_count == 2
+            assert may.distance_m == 51000.0
+            assert may.moving_time_s == 5100.0
+            assert may.elevation_gain_m == 730.0
+            assert may.stress_score == rewind.total_stress_score
+            assert rewind.monthly[0].activity_count == 0
+            assert rewind.monthly[0].distance_m == 0.0
+
+    def test_weekly_zones_multi_week_and_rewind_monthly_empty_and_populated(self, sqlite_db: Session) -> None:
+        # Week 1 (ISO Monday 2026-03-02): Tue Mar 3 & Sun Mar 8
+        # Week 2 (ISO Monday 2026-03-09): Wed Mar 11
+        # Different month: Jan 15
+        rows = [
+            analytics_models.ActivityAnalytics(
+                id=uuid.uuid4(),
+                activity_id=uuid.uuid4(),
+                user_id=_USER_ID,
+                activity_date=date(2026, 1, 15),
+                activity_type=activity_constants.ActivityType.RUN.value,
+                sport_category=constants.SportCategory.RUN.value,
+                distance_m=10000.0,
+                moving_time_s=3000.0,
+                elevation_gain_m=100.0,
+                stress_score=60.0,
+                stress_source=constants.StressSource.HR.value,
+                hr_zones_seconds=[100.0, 200.0, 300.0, 0.0, 0.0],
+                computed_at=datetime(2026, 1, 15, 10, 0, tzinfo=UTC),
+            ),
+            analytics_models.ActivityAnalytics(
+                id=uuid.uuid4(),
+                activity_id=uuid.uuid4(),
+                user_id=_USER_ID,
+                activity_date=date(2026, 3, 3),
+                activity_type=activity_constants.ActivityType.RUN.value,
+                sport_category=constants.SportCategory.RUN.value,
+                distance_m=8000.0,
+                moving_time_s=2400.0,
+                elevation_gain_m=50.0,
+                stress_score=50.0,
+                stress_source=constants.StressSource.HR.value,
+                hr_zones_seconds=[60.0, 120.0, 180.0, 40.0, 0.0],
+                computed_at=datetime(2026, 3, 3, 10, 0, tzinfo=UTC),
+            ),
+            analytics_models.ActivityAnalytics(
+                id=uuid.uuid4(),
+                activity_id=uuid.uuid4(),
+                user_id=_USER_ID,
+                activity_date=date(2026, 3, 8),
+                activity_type=activity_constants.ActivityType.RUN.value,
+                sport_category=constants.SportCategory.RUN.value,
+                distance_m=12000.0,
+                moving_time_s=3600.0,
+                elevation_gain_m=150.0,
+                stress_score=80.0,
+                stress_source=constants.StressSource.HR.value,
+                hr_zones_seconds=[40.0, 80.0, 20.0, 60.0, 100.0],
+                computed_at=datetime(2026, 3, 8, 10, 0, tzinfo=UTC),
+            ),
+            analytics_models.ActivityAnalytics(
+                id=uuid.uuid4(),
+                activity_id=uuid.uuid4(),
+                user_id=_USER_ID,
+                activity_date=date(2026, 3, 11),
+                activity_type=activity_constants.ActivityType.RUN.value,
+                sport_category=constants.SportCategory.RUN.value,
+                distance_m=5000.0,
+                moving_time_s=1500.0,
+                elevation_gain_m=25.0,
+                stress_score=35.0,
+                stress_source=constants.StressSource.HR.value,
+                hr_zones_seconds=[0.0, 300.0, 0.0, 0.0, 0.0],
+                computed_at=datetime(2026, 3, 11, 10, 0, tzinfo=UTC),
+            ),
+        ]
+        sqlite_db.add_all(rows)
+        sqlite_db.commit()
+
+        zones = service.get_zone_distribution(
+            _USER_ID,
+            sqlite_db,
+            days=30,
+            metric=constants.ZoneMetric.HR,
+            end_date=date(2026, 3, 15),
+        )
+        assert [w.week_start for w in zones.weekly] == [date(2026, 3, 2), date(2026, 3, 9)]
+        assert zones.weekly[0].zones == {"z1": 100.0, "z2": 200.0, "z3": 200.0, "z4": 100.0, "z5": 100.0}
+        assert zones.weekly[0].total_seconds == 700.0
+        assert zones.weekly[1].zones == {"z1": 0.0, "z2": 300.0, "z3": 0.0, "z4": 0.0, "z5": 0.0}
+        assert zones.weekly[1].total_seconds == 300.0
+
+        rewind_2026 = service.get_rewind(_USER_ID, sqlite_db, year=2026)
+        assert len(rewind_2026.monthly) == 12
+        assert rewind_2026.monthly[0].activity_count == 1
+        assert rewind_2026.monthly[0].distance_m == 10000.0
+        assert rewind_2026.monthly[1].activity_count == 0
+        assert rewind_2026.monthly[2].activity_count == 3
+        assert rewind_2026.monthly[2].distance_m == 25000.0
+        assert rewind_2026.monthly[2].elevation_gain_m == 225.0
+        assert rewind_2026.monthly[2].stress_score == 165.0
+
+        # Empty year still returns 12 calendar months with zero totals
+        rewind_empty = service.get_rewind(_USER_ID, sqlite_db, year=2024)
+        assert len(rewind_empty.monthly) == 12
+        assert all(m.activity_count == 0 and m.distance_m == 0.0 for m in rewind_empty.monthly)
 
 
 class TestPrivateSegmentsService:

@@ -220,5 +220,42 @@
     "more": "More",
     "emptyTitle": "No activity data for {year}",
     "emptyDescription": "Record or import activities in {year} to view your year-in-review summary."
+  },
+  "activityCard": {
+    "title": "Elevate Analytics",
+    "stressScore": "Stress Score",
+    "intensityFactor": "Intensity Factor",
+    "trimp": "TRIMP",
+    "hrss": "HRSS",
+    "pss": "PSS",
+    "rtss": "rTSS",
+    "sourcePower": "PSS",
+    "sourceHr": "HRSS",
+    "sourcePace": "rTSS",
+    "sourceDuration": "Est.",
+    "zonesTitle": "Time in Zones",
+    "zoneHr": "HR",
+    "zonePower": "Power",
+    "zonePace": "Pace",
+    "notComputedTitle": "Elevate analytics not computed yet",
+    "notComputedDescription": "Compute training stress scores, intensity factor, and zone distributions for your activities.",
+    "computeCta": "Compute Analytics",
+    "computing": "Computing...",
+    "createSegment": "Create Private Segment"
+  },
+  "segmentCreator": {
+    "title": "Create Private Segment",
+    "description": "Adjust the start and end sliders to carve a private segment directly from this activity's GPS track.",
+    "mapLabel": "Interactive segment route selector map",
+    "loadingTrack": "Loading GPS track...",
+    "noTrackTitle": "No GPS track available",
+    "noTrackDescription": "This activity does not have a GPS map stream with enough coordinates to create a segment.",
+    "startSlider": "Start",
+    "endSlider": "End",
+    "selectedDistance": "Segment distance",
+    "selectedPoints": "Waypoints",
+    "routeShare": "Route share",
+    "resetRange": "Reset",
+    "submitButton": "Save Private Segment"
   }
 }

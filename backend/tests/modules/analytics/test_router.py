@@ -214,9 +214,14 @@ class TestAnalyticsEndpoints:
             assert trend.status_code == 200
             assert len(trend.json()["points"]) == 180
 
-            zones = client.get("/api/v1/analytics/zones?days=90&metric=power&sport_category=ride")
+            zones = client.get("/api/v1/analytics/zones?days=365&metric=power&sport_category=ride")
             assert zones.status_code == 200
-            assert len(zones.json()["zones"]) == 7
+            zones_body = zones.json()
+            assert len(zones_body["zones"]) == 7
+            assert len(zones_body["weekly"]) == 1
+            assert zones_body["weekly"][0]["week_start"] == "2026-04-13"
+            assert zones_body["weekly"][0]["total_seconds"] > 0.0
+            assert set(zones_body["weekly"][0]["zones"].keys()) == {"z1", "z2", "z3", "z4", "z5", "z6", "z7"}
 
             prog = client.get("/api/v1/analytics/year-progressions?metric=distance&sport_category=all")
             assert prog.status_code == 200
@@ -242,7 +247,13 @@ class TestAnalyticsEndpoints:
 
             rewind = client.get("/api/v1/analytics/rewind?year=2026")
             assert rewind.status_code == 200
-            assert rewind.json()["total_activities"] == 1
+            rewind_body = rewind.json()
+            assert rewind_body["total_activities"] == 1
+            assert len(rewind_body["monthly"]) == 12
+            assert [m["month"] for m in rewind_body["monthly"]] == list(range(1, 13))
+            assert rewind_body["monthly"][3]["activity_count"] == 1
+            assert rewind_body["monthly"][3]["distance_m"] == 30000.0
+            assert rewind_body["monthly"][0]["activity_count"] == 0
 
             # Create segment -> 201 + Location + ETag
             seg_create = client.post(

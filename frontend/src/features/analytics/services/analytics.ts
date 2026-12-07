@@ -1,4 +1,6 @@
 import type {
+  ActivityAnalytics,
+  ActivityAnalyticsDto,
   AthleteSetting,
   AthleteSettingDto,
   AthleteSettingInput,
@@ -35,6 +37,8 @@ import type {
   RecomputeResultDto,
   RewindHighlight,
   RewindHighlightDto,
+  RewindMonthlySummary,
+  RewindMonthlySummaryDto,
   RewindResponseDto,
   RewindSportBreakdown,
   RewindSportBreakdownDto,
@@ -61,9 +65,10 @@ import type {
 } from '@/features/analytics/types'
 
 import { normalizeFormZone } from '@/features/analytics/utils/formatters'
-import { apiFetch } from '@/services/http'
+import { apiFetch, HttpError } from '@/services/http'
 import { ifMatchHeaders, rowVersion } from '@/services/ifMatch'
 import { fetchAllPages } from '@/services/pagination'
+import { isProblem } from '@/services/problems'
 
 const TIMEFRAME_DAYS: Record<FitnessTimeframe | ZoneTimeframe, number> = {
   '30d': 30,
@@ -218,9 +223,41 @@ export function mapZoneBucket(dto: ZoneBucketDto, totalSeconds: number): ZoneBuc
   }
 }
 
+export function mapActivityAnalytics(dto: ActivityAnalyticsDto): ActivityAnalytics {
+  return {
+    id: dto.id,
+    activityId: dto.activity_id,
+    activityDate: dto.activity_date,
+    activityType: dto.activity_type,
+    sportCategory: dto.sport_category,
+    distanceM: Number(dto.distance_m ?? 0),
+    movingTimeS: Number(dto.moving_time_s ?? 0),
+    elevationGainM: Number(dto.elevation_gain_m ?? 0),
+    trimp: dto.trimp ?? null,
+    hrss: dto.hrss ?? null,
+    pss: dto.pss ?? null,
+    rtss: dto.rtss ?? null,
+    stressScore: Number(dto.stress_score ?? 0),
+    stressSource: dto.stress_source,
+    intensityFactor: dto.intensity_factor ?? null,
+    hrZonesSeconds: dto.hr_zones_seconds ? dto.hr_zones_seconds.map((v) => Number(v ?? 0)) : null,
+    powerZonesSeconds: dto.power_zones_seconds
+      ? dto.power_zones_seconds.map((v) => Number(v ?? 0))
+      : null,
+    paceZonesSeconds: dto.pace_zones_seconds
+      ? dto.pace_zones_seconds.map((v) => Number(v ?? 0))
+      : null,
+    simplifiedPolyline: dto.simplified_polyline ?? null,
+    computedAt: dto.computed_at,
+  }
+}
+
 export function mapWeeklyZoneBucket(dto: WeeklyZoneBucketDto): WeeklyZoneBucket {
-  const zones = dto.zones ?? {}
-  const computedTotal = Object.values(zones).reduce((sum, sec) => sum + Number(sec ?? 0), 0)
+  const zones: Record<string, number> = {}
+  for (const [key, sec] of Object.entries(dto.zones ?? {})) {
+    zones[key] = Math.max(0, Number(sec ?? 0))
+  }
+  const computedTotal = Object.values(zones).reduce((sum, sec) => sum + sec, 0)
   return {
     weekStart: dto.week_start,
     zones,
@@ -239,7 +276,9 @@ export function mapZoneDistribution(dto: ZoneDistributionDto): ZoneDistribution 
     days: Number(dto.days),
     totalSeconds,
     zones: rawZones.map((bucket) => mapZoneBucket(bucket, totalSeconds)),
-    weekly: (dto.weekly ?? []).map(mapWeeklyZoneBucket),
+    weekly: (dto.weekly ?? [])
+      .map(mapWeeklyZoneBucket)
+      .sort((a, b) => a.weekStart.localeCompare(b.weekStart)),
   }
 }
 
@@ -480,6 +519,17 @@ function mapRewindHighlight(dto: RewindHighlightDto | null | undefined): RewindH
   }
 }
 
+function mapRewindMonthlySummary(dto: RewindMonthlySummaryDto): RewindMonthlySummary {
+  return {
+    month: Number(dto.month),
+    activityCount: Number(dto.activity_count ?? 0),
+    distanceM: Number(dto.distance_m ?? 0),
+    movingTimeS: Number(dto.moving_time_s ?? 0),
+    elevationGainM: Number(dto.elevation_gain_m ?? 0),
+    stressScore: Number(dto.stress_score ?? 0),
+  }
+}
+
 export function mapRewind(dto: RewindResponseDto): RewindSummary {
   return {
     year: dto.year,
@@ -492,6 +542,7 @@ export function mapRewind(dto: RewindResponseDto): RewindSummary {
     longestStreakDays: Number(dto.longest_streak_days ?? 0),
     mostActiveMonth: dto.most_active_month ?? null,
     bySport: (dto.by_sport ?? []).map(mapRewindSportBreakdown),
+    monthly: (dto.monthly ?? []).map(mapRewindMonthlySummary).sort((a, b) => a.month - b.month),
     longestDistanceActivity: mapRewindHighlight(dto.longest_distance_activity),
     biggestClimbActivity: mapRewindHighlight(dto.biggest_climb_activity),
     hardestEffortActivity: mapRewindHighlight(dto.hardest_effort_activity),
@@ -505,6 +556,20 @@ export function mapRewind(dto: RewindResponseDto): RewindSummary {
 /* -------------------------------------------------------------------------- */
 /* API Calls                                                                  */
 /* -------------------------------------------------------------------------- */
+
+export async function fetchActivityAnalytics(
+  activityId: string,
+): Promise<ActivityAnalytics | null> {
+  try {
+    const dto = await apiFetch<ActivityAnalyticsDto>(`/analytics/activities/${activityId}`)
+    return mapActivityAnalytics(dto)
+  } catch (error) {
+    if (isProblem(error, 'not-found') || (error instanceof HttpError && error.status === 404)) {
+      return null
+    }
+    throw error
+  }
+}
 
 export async function fetchFitnessTrend(params: {
   timeframe: FitnessTimeframe

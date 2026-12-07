@@ -776,13 +776,21 @@ def get_zone_distribution(
     )
 
     totals = [0.0 for _ in bounds]
+    weekly_totals: dict[date, list[float]] = {}
     for row in rows:
         values: list[float] | None = getattr(row, attr)
         if not values:
             continue
+        week_start = row.activity_date - timedelta(days=row.activity_date.weekday())
+        week_vec = weekly_totals.get(week_start)
+        if week_vec is None:
+            week_vec = [0.0 for _ in bounds]
+            weekly_totals[week_start] = week_vec
         for idx, sec in enumerate(values):
             if idx < len(totals):
-                totals[idx] += float(sec)
+                val = float(sec)
+                totals[idx] += val
+                week_vec[idx] += val
 
     grand_total = sum(totals)
     buckets: list[analytics_schema.ZoneDistributionBucket] = []
@@ -801,12 +809,27 @@ def get_zone_distribution(
             )
         )
 
+    weekly: list[analytics_schema.WeeklyZoneBucket] = []
+    for week_start in sorted(weekly_totals.keys()):
+        week_vec = weekly_totals[week_start]
+        week_total = sum(week_vec)
+        if week_total <= 0.0:
+            continue
+        weekly.append(
+            analytics_schema.WeeklyZoneBucket(
+                week_start=week_start,
+                zones={f"z{idx + 1}": round(sec, 2) for idx, sec in enumerate(week_vec)},
+                total_seconds=round(week_total, 2),
+            )
+        )
+
     return analytics_schema.ZoneDistributionResponse(
         metric=metric,
         sport_category=sport_category,
         days=days,
         total_seconds=round(grand_total, 2),
         zones=buckets,
+        weekly=weekly,
     )
 
 
@@ -1426,6 +1449,7 @@ def get_rewind(user_id: uuid.UUID, db: Session, *, year: int) -> analytics_schem
     longest_streak, _ = _compute_streaks(active_dates)
 
     month_counts: dict[int, int] = defaultdict(int)
+    by_month_rows: dict[int, list[analytics_schema.ActivityAnalyticsRead]] = defaultdict(list)
     by_sport_rows: dict[analytics_constants.SportCategory, list[analytics_schema.ActivityAnalyticsRead]] = defaultdict(
         list
     )
@@ -1433,7 +1457,9 @@ def get_rewind(user_id: uuid.UUID, db: Session, *, year: int) -> analytics_schem
     ride_daily_km: dict[date, float] = defaultdict(float)
 
     for row in year_rows:
-        month_counts[row.activity_date.month] += 1
+        month_num = row.activity_date.month
+        month_counts[month_num] += 1
+        by_month_rows[month_num].append(row)
         by_sport_rows[row.sport_category].append(row)
         if row.sport_category == analytics_constants.SportCategory.RUN:
             run_daily_km[row.activity_date] += row.distance_m / 1000.0
@@ -1441,6 +1467,18 @@ def get_rewind(user_id: uuid.UUID, db: Session, *, year: int) -> analytics_schem
             ride_daily_km[row.activity_date] += row.distance_m / 1000.0
 
     most_active_month = max(month_counts.items(), key=lambda kv: (kv[1], -kv[0]))[0] if month_counts else None
+
+    monthly = [
+        analytics_schema.RewindMonthlySummary(
+            month=month_num,
+            activity_count=len(by_month_rows[month_num]),
+            distance_m=round(sum(r.distance_m for r in by_month_rows[month_num]), 2),
+            moving_time_s=round(sum(r.moving_time_s for r in by_month_rows[month_num]), 2),
+            elevation_gain_m=round(sum(r.elevation_gain_m for r in by_month_rows[month_num]), 2),
+            stress_score=round(sum(r.stress_score for r in by_month_rows[month_num]), 2),
+        )
+        for month_num in range(1, 13)
+    ]
 
     by_sport = sorted(
         (
@@ -1485,6 +1523,7 @@ def get_rewind(user_id: uuid.UUID, db: Session, *, year: int) -> analytics_schem
         longest_streak_days=longest_streak,
         most_active_month=most_active_month,
         by_sport=by_sport,
+        monthly=monthly,
         longest_distance_activity=(
             analytics_schema.RewindHighlight(
                 activity_id=longest_dist.activity_id,

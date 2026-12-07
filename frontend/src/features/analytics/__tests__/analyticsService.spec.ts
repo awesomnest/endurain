@@ -2,16 +2,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   createSegment,
+  fetchActivityAnalytics,
   fetchAthleteSettings,
   fetchBestEfforts,
   fetchCalendar,
   fetchEddington,
   fetchFitnessTrend,
   fetchHeatmap,
+  fetchRewind,
   fetchSegmentEfforts,
   fetchSegments,
   fetchYearProgressions,
   fetchZoneDistribution,
+  mapActivityAnalytics,
   mapAthleteSetting,
   mapBestEfforts,
   mapCalendar,
@@ -37,10 +40,12 @@ import {
   formatPaceMinSec,
   parsePaceToSecPerKm,
 } from '@/features/analytics/utils/formatters'
+import { HttpError } from '@/services/http'
 
 const apiFetchMock = vi.fn<(...args: unknown[]) => Promise<unknown>>()
 
-vi.mock('@/services/http', () => ({
+vi.mock('@/services/http', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/http')>()),
   apiFetch: (...args: unknown[]) => apiFetchMock(...args),
 }))
 
@@ -634,6 +639,139 @@ describe('analytics mappers and formatters', () => {
     apiFetchMock.mockResolvedValueOnce({ activities_processed: 5, segments_matched: 3 })
     const recomputed = await recomputeAnalytics()
     expect(recomputed).toEqual({ activitiesProcessed: 5, segmentsMatched: 3 })
+  })
+
+  it('maps weekly zone buckets chronologically with z1..zN keys', () => {
+    const dist = mapZoneDistribution({
+      metric: 'hr',
+      sport_category: 'run',
+      days: 90,
+      total_seconds: 1800,
+      zones: [
+        { zone: 1, label: 'Recovery', seconds: 600, percentage: 33.3 },
+        { zone: 2, label: 'Endurance', seconds: 1200, percentage: 66.7 },
+      ],
+      weekly: [
+        {
+          week_start: '2026-03-09',
+          zones: { z1: 200, z2: 400 },
+          total_seconds: 600,
+        },
+        {
+          week_start: '2026-03-02',
+          zones: { z1: 400, z2: 800 },
+          total_seconds: 1200,
+        },
+      ],
+    })
+
+    expect(dist.weekly.map((w) => w.weekStart)).toEqual(['2026-03-02', '2026-03-09'])
+    expect(dist.weekly[0]).toEqual({
+      weekStart: '2026-03-02',
+      zones: { z1: 400, z2: 800 },
+      totalSeconds: 1200,
+    })
+    expect(dist.weekly[1]?.totalSeconds).toBe(600)
+  })
+
+  it('maps Rewind monthly breakdown sorted Jan-Dec', async () => {
+    const rewindDto = {
+      year: 2026,
+      total_activities: 5,
+      total_distance_m: 80_000,
+      total_moving_time_s: 14_400,
+      total_elevation_gain_m: 900,
+      total_stress_score: 340,
+      active_days: 5,
+      longest_streak_days: 2,
+      most_active_month: 5,
+      by_sport: [],
+      monthly: [
+        {
+          month: 5,
+          activity_count: 3,
+          distance_m: 50_000,
+          moving_time_s: 9000,
+          elevation_gain_m: 600,
+          stress_score: 210,
+        },
+        {
+          month: 1,
+          activity_count: 2,
+          distance_m: 30_000,
+          moving_time_s: 5400,
+          elevation_gain_m: 300,
+          stress_score: 130,
+        },
+      ],
+      peak_ctl: 45,
+      eddington_run_km: 10,
+      eddington_ride_km: 25,
+      personal_records_count: 2,
+    }
+    apiFetchMock.mockResolvedValueOnce(rewindDto)
+    const summary = await fetchRewind({ year: 2026 })
+    expect(apiFetchMock).toHaveBeenCalledWith('/analytics/rewind?year=2026')
+    expect(summary.monthly).toEqual([
+      {
+        month: 1,
+        activityCount: 2,
+        distanceM: 30_000,
+        movingTimeS: 5400,
+        elevationGainM: 300,
+        stressScore: 130,
+      },
+      {
+        month: 5,
+        activityCount: 3,
+        distanceM: 50_000,
+        movingTimeS: 9000,
+        elevationGainM: 600,
+        stressScore: 210,
+      },
+    ])
+  })
+
+  it('maps ActivityAnalytics and returns null on 404', async () => {
+    const dto = {
+      id: UUID_1,
+      activity_id: UUID_2,
+      activity_date: '2026-05-01',
+      activity_type: 'ride',
+      sport_category: 'ride' as const,
+      distance_m: 42_000,
+      moving_time_s: 4500,
+      elevation_gain_m: 620,
+      trimp: 112.4,
+      hrss: 88.5,
+      pss: 96.2,
+      rtss: null,
+      stress_score: 96.2,
+      stress_source: 'power' as const,
+      intensity_factor: 0.88,
+      hr_zones_seconds: [300, 1200, 1500, 1000, 500],
+      power_zones_seconds: [400, 1100, 1200, 900, 500, 300, 100],
+      pace_zones_seconds: null,
+      simplified_polyline: '_p~iF~ps|U_ulLnnqC',
+      computed_at: '2026-05-01T12:00:00Z',
+    }
+    const mapped = mapActivityAnalytics(dto)
+    expect(mapped.stressScore).toBe(96.2)
+    expect(mapped.stressSource).toBe('power')
+    expect(mapped.intensityFactor).toBe(0.88)
+    expect(mapped.hrZonesSeconds).toEqual([300, 1200, 1500, 1000, 500])
+    expect(mapped.powerZonesSeconds).toHaveLength(7)
+
+    apiFetchMock.mockResolvedValueOnce(dto)
+    const fetched = await fetchActivityAnalytics(UUID_2)
+    expect(apiFetchMock).toHaveBeenCalledWith(`/analytics/activities/${UUID_2}`)
+    expect(fetched?.activityId).toBe(UUID_2)
+
+    apiFetchMock.mockRejectedValueOnce(
+      new HttpError(404, 'Not Found', null, 'urn:endurain:error:not-found'),
+    )
+    const missing = await fetchActivityAnalytics(UUID_3)
+    expect(missing).toBeNull()
   })
 
   it('formats and parses pace and durations accurately', () => {

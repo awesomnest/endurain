@@ -44,24 +44,34 @@ function colorForZone(index: number): string {
 
 const weeklyChartConfig = computed<ChartConfiguration>(() => {
   const data = distribution.value
-  if (!data) {
+  if (!data || data.weekly.length === 0) {
     return { type: 'bar', data: { labels: [], datasets: [] } }
   }
 
   const labels = data.weekly.map((week) => week.weekStart)
-  const zoneKeys =
+  const datasets =
     data.zones.length > 0
-      ? data.zones.map((bucket) => String(bucket.zone))
-      : Array.from(new Set(data.weekly.flatMap((week) => Object.keys(week.zones))))
-
-  const labelByZone = new Map(data.zones.map((bucket) => [String(bucket.zone), bucket.label]))
-
-  const datasets = zoneKeys.map((zoneKey, idx) => ({
-    label: labelByZone.get(zoneKey) ?? zoneKey,
-    data: data.weekly.map((week) => Number(((week.zones[zoneKey] ?? 0) / 60).toFixed(1))),
-    backgroundColor: colorForZone(idx),
-    borderRadius: 2,
-  }))
+      ? data.zones.map((bucket, idx) => {
+          const zKey = `z${bucket.zone}`
+          const numKey = String(bucket.zone)
+          return {
+            label: `Z${bucket.zone} ${bucket.label}`,
+            data: data.weekly.map((week) => {
+              const seconds = week.zones[zKey] ?? week.zones[numKey] ?? 0
+              return Number((seconds / 60).toFixed(1))
+            }),
+            backgroundColor: colorForZone(idx),
+            borderRadius: 2,
+          }
+        })
+      : Array.from(new Set(data.weekly.flatMap((week) => Object.keys(week.zones)))).map(
+          (zoneKey, idx) => ({
+            label: zoneKey.toUpperCase(),
+            data: data.weekly.map((week) => Number(((week.zones[zoneKey] ?? 0) / 60).toFixed(1))),
+            backgroundColor: colorForZone(idx),
+            borderRadius: 2,
+          }),
+        )
 
   return {
     type: 'bar',

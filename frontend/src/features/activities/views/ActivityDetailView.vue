@@ -23,6 +23,7 @@ import ActivityMetricsGrid from '@/features/activities/components/ActivityMetric
 import ActivityPrivacyAlerts from '@/features/activities/components/ActivityPrivacyAlerts.vue'
 import ActivityStreamChart from '@/features/activities/components/ActivityStreamChart.vue'
 import ActivityWorkoutSets from '@/features/activities/components/ActivityWorkoutSets.vue'
+import ActivityAnalyticsCard from '@/features/analytics/components/ActivityAnalyticsCard.vue'
 import {
   useActivityExerciseTitlesQuery,
   useActivityLapsQuery,
@@ -301,6 +302,12 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
       />
 
       <ActivityGearCard v-if="isOwner" :activity="activity" />
+
+      <ActivityAnalyticsCard
+        :activity-id="activity.id"
+        :is-owner="isOwner"
+        :has-gps="trackPoints.length >= 2"
+      />
 
       <div v-if="chartPanels.length > 0" class="grid gap-3 lg:grid-cols-2">
         <template v-for="panel in chartPanels" :key="panel.key">

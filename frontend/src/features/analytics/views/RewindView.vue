@@ -63,6 +63,69 @@ const mostActiveMonthLabel = computed(() => {
   return MONTH_SHORT_LABELS[month - 1] ?? String(month)
 })
 
+const monthlyChartConfig = computed<ChartConfiguration>(() => {
+  const monthly = rewind.value?.monthly ?? []
+  const byMonth = new Map(monthly.map((row) => [row.month, row]))
+  const brand = themeColor('--color-brand')
+  const info = themeColor('--color-info')
+
+  const distancesKm = MONTH_SHORT_LABELS.map((_, idx) => {
+    const row = byMonth.get(idx + 1)
+    return Number(((row?.distanceM ?? 0) / 1000).toFixed(1))
+  })
+  const counts = MONTH_SHORT_LABELS.map((_, idx) => byMonth.get(idx + 1)?.activityCount ?? 0)
+
+  return {
+    type: 'bar',
+    data: {
+      labels: [...MONTH_SHORT_LABELS],
+      datasets: [
+        {
+          type: 'bar',
+          label: t('analytics.common.distance'),
+          data: distancesKm,
+          backgroundColor: brand,
+          borderRadius: 4,
+          yAxisID: 'y',
+        },
+        {
+          type: 'line',
+          label: t('analytics.common.activities'),
+          data: counts,
+          borderColor: info,
+          backgroundColor: info,
+          borderWidth: 2,
+          pointRadius: 3,
+          tension: 0.25,
+          yAxisID: 'y1',
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: true, position: 'top' },
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          title: { display: true, text: 'km' },
+        },
+        y1: {
+          beginAtZero: true,
+          position: 'right',
+          grid: { drawOnChartArea: false },
+          ticks: { precision: 0 },
+          title: { display: true, text: t('analytics.common.activities') },
+        },
+      },
+    },
+  }
+})
+
 const sportChartConfig = computed<ChartConfiguration>(() => {
   const breakdown = rewind.value?.bySport ?? []
   const brand = themeColor('--color-brand')
@@ -254,6 +317,16 @@ const eddingtonChartConfig = computed<ChartConfiguration>(() => {
             />
           </Card>
         </div>
+
+        <!-- Monthly Distance & Activity Chart (Jan-Dec) -->
+        <Card v-if="rewind.monthly.length > 0" class="flex flex-col gap-3">
+          <h3 class="text-section-heading">{{ t('analytics.rewind.monthlyTitle') }}</h3>
+          <AnalyticsChartCanvas
+            :config="monthlyChartConfig"
+            :label="t('analytics.rewind.monthlyTitle')"
+            height-class="h-64"
+          />
+        </Card>
 
         <!-- By Sport Chart + Highlights -->
         <div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">

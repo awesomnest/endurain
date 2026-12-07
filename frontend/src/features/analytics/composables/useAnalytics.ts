@@ -16,6 +16,7 @@ import {
   createSegment,
   deleteAthleteSetting,
   deleteSegment,
+  fetchActivityAnalytics,
   fetchAthleteSettings,
   fetchBestEfforts,
   fetchCalendar,
@@ -31,10 +32,12 @@ import {
   rematchSegment,
   updateAthleteSetting,
 } from '@/features/analytics/services/analytics'
+import { useAuthStore } from '@/features/auth/stores/auth'
 
 /** Local TanStack Query key factory for the Analytics feature. */
 export const analyticsQueryKeys = {
   all: () => ['analytics'] as const,
+  activityAnalytics: (activityId: string) => ['analytics', 'activity', activityId] as const,
   fitnessTrend: (timeframe: FitnessTimeframe, sport: SportFilter) =>
     ['analytics', 'fitness-trend', timeframe, sport] as const,
   athleteSettings: () => ['analytics', 'athlete-settings'] as const,
@@ -50,6 +53,17 @@ export const analyticsQueryKeys = {
   eddington: (sport: SportFilter) => ['analytics', 'eddington', sport] as const,
   calendar: (year: number, sport: SportFilter) => ['analytics', 'calendar', year, sport] as const,
   rewind: (year: number) => ['analytics', 'rewind', year] as const,
+}
+
+export function useActivityAnalyticsQuery(activityId: MaybeRefOrGetter<string | null>) {
+  const auth = useAuthStore()
+  const resolvedId = computed(() => toValue(activityId) ?? '')
+  return useQuery({
+    queryKey: computed(() => analyticsQueryKeys.activityAnalytics(resolvedId.value)),
+    queryFn: () => fetchActivityAnalytics(resolvedId.value),
+    enabled: computed(() => auth.isAuthenticated && resolvedId.value !== ''),
+    staleTime: 5 * 60_000,
+  })
 }
 
 export function useFitnessTrendQuery(

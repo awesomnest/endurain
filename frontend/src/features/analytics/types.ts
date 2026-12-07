@@ -11,6 +11,62 @@ export type ZoneMetric = 'hr' | 'power' | 'pace'
 export type ZoneTimeframe = '30d' | '90d' | '365d'
 export type ProgressionMetric = 'distance' | 'time' | 'elevation' | 'count' | 'stress'
 export type FormZone = 'overload' | 'optimal' | 'neutral' | 'fresh' | 'transition'
+export type StressSource = 'power' | 'hr' | 'pace' | 'duration'
+
+/* -------------------------------------------------------------------------- */
+/* Single Activity Analytics                                                  */
+/* -------------------------------------------------------------------------- */
+
+export interface ActivityAnalyticsDto {
+  id: string
+  activity_id: string
+  user_id?: string
+  activity_date: string
+  activity_type: string
+  sport_category: SportCategory
+  distance_m: number
+  moving_time_s: number
+  elevation_gain_m: number
+  trimp?: number | null
+  hrss?: number | null
+  pss?: number | null
+  rtss?: number | null
+  stress_score: number
+  stress_source: StressSource
+  intensity_factor?: number | null
+  hr_zones_seconds?: number[] | null
+  power_zones_seconds?: number[] | null
+  pace_zones_seconds?: number[] | null
+  simplified_polyline?: string | null
+  min_lat?: number | null
+  max_lat?: number | null
+  min_lon?: number | null
+  max_lon?: number | null
+  computed_at: string
+}
+
+export interface ActivityAnalytics {
+  id: string
+  activityId: string
+  activityDate: string
+  activityType: string
+  sportCategory: SportCategory
+  distanceM: number
+  movingTimeS: number
+  elevationGainM: number
+  trimp: number | null
+  hrss: number | null
+  pss: number | null
+  rtss: number | null
+  stressScore: number
+  stressSource: StressSource
+  intensityFactor: number | null
+  hrZonesSeconds: number[] | null
+  powerZonesSeconds: number[] | null
+  paceZonesSeconds: number[] | null
+  simplifiedPolyline: string | null
+  computedAt: string
+}
 
 /* -------------------------------------------------------------------------- */
 /* Fitness Trend (PMC: CTL / ATL / TSB)                                       */
@@ -508,6 +564,15 @@ export interface RewindHighlightDto {
   value: number
 }
 
+export interface RewindMonthlySummaryDto {
+  month: number
+  activity_count: number
+  distance_m: number
+  moving_time_s: number
+  elevation_gain_m: number
+  stress_score: number
+}
+
 export interface RewindResponseDto {
   year: number
   total_activities: number
@@ -519,6 +584,7 @@ export interface RewindResponseDto {
   longest_streak_days: number
   most_active_month?: number | null
   by_sport: RewindSportBreakdownDto[]
+  monthly?: RewindMonthlySummaryDto[]
   longest_distance_activity?: RewindHighlightDto | null
   biggest_climb_activity?: RewindHighlightDto | null
   hardest_effort_activity?: RewindHighlightDto | null
@@ -544,6 +610,15 @@ export interface RewindHighlight {
   value: number
 }
 
+export interface RewindMonthlySummary {
+  month: number
+  activityCount: number
+  distanceM: number
+  movingTimeS: number
+  elevationGainM: number
+  stressScore: number
+}
+
 export interface RewindSummary {
   year: number
   totalActivities: number
@@ -555,6 +630,7 @@ export interface RewindSummary {
   longestStreakDays: number
   mostActiveMonth: number | null
   bySport: RewindSportBreakdown[]
+  monthly: RewindMonthlySummary[]
   longestDistanceActivity: RewindHighlight | null
   biggestClimbActivity: RewindHighlight | null
   hardestEffortActivity: RewindHighlight | null

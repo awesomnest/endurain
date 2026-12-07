@@ -100,6 +100,7 @@ import modules.health.health_targets.integration_service as health_targets_integ
 import modules.health.health_water.integration_service as health_water_integration
 import modules.health.health_weight.integration_service as health_weight_integration
 import modules.health.scheduled_jobs as health_scheduled_jobs
+import modules.immich.scheduled_jobs as immich_scheduled_jobs
 import modules.notifications.integration_service as notifications_integration
 import modules.notifications.scheduled_jobs as notifications_scheduled_jobs
 import modules.notifications.subscriber_registry as notifications_subscriber_registry
@@ -548,6 +549,17 @@ MODULES: tuple[RuntimeModule, ...] = (
         register_bus=analytics_subscriber_registry.register_bus_subscribers,
         register_durable=analytics_subscriber_registry.register_durable_handlers,
         nets=analytics_subscriber_registry.DURABLE_SUBSCRIBER_NETS,
+    ),
+    RuntimeModule(
+        name="immich",
+        startup_tasks=(
+            StartupTask(
+                "reencrypt_immich_secrets",
+                "Re-encrypting Immich API keys under the first FERNET_KEY",
+                immich_scheduled_jobs.reencrypt_stored_secrets,
+                lock_name=immich_scheduled_jobs.REENCRYPT_LOCK_NAME,
+            ),
+        ),
     ),
     RuntimeModule(
         name="wahoo",

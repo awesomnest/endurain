@@ -171,6 +171,37 @@ def attach_media_bytes(
     return activity_media_service.store_activity_media_bytes(activity_id, original_filename, data, storage, db)
 
 
+def store_activity_media(
+    activity_id: uuid.UUID,
+    requester_user_id: uuid.UUID,
+    original_filename: str | None,
+    data: bytes,
+    storage: platform_providers.StorageProvider,
+    db: Session,
+) -> activity_media_schema.ActivityMediaRead:
+    """Persist already-validated image bytes for an owned activity and return the signed read model.
+
+    Args:
+        activity_id: ID of the activity.
+        requester_user_id: Authenticated user who must own the activity.
+        original_filename: Source filename, used only for its extension.
+        data: Validated image bytes.
+        storage: The blob-storage provider.
+        db: Database session.
+
+    Returns:
+        The created (or deduplicated existing) media read model with its signed URL.
+    """
+    return activity_media_service.store_activity_media(
+        activity_id,
+        requester_user_id,
+        original_filename,
+        lambda: data,
+        storage,
+        db,
+    )
+
+
 def list_media_blobs(
     activity_id: uuid.UUID,
     storage: platform_providers.StorageProvider,

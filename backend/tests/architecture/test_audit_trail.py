@@ -257,6 +257,13 @@ _UNAUDITED_WRITES: dict[tuple[str, str], str] = {
     ("garmin/router.py", "garminconnect_retrieve_activities_days"): _ROUTINE,
     ("garmin/router.py", "garminconnect_retrieve_gear"): _ROUTINE,
     ("garmin/router.py", "garminconnect_retrieve_health_days"): _ROUTINE,
+    ("immich/router.py", "delete_immich_config"): _PERSONAL,
+    ("immich/router.py", "import_immich_activity_photo"): _PERSONAL,
+    (
+        "immich/router.py",
+        "test_immich_connection",
+    ): "tests Immich server connectivity and API key; changes no stored state",
+    ("immich/router.py", "update_immich_config"): _PERSONAL,
     (
         "server_settings/router.py",
         "send_test_email",

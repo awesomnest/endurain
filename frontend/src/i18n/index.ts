@@ -19,6 +19,7 @@ import enSummary from './locales/en/summary.json'
 import enHealth from './locales/en/health.json'
 import enUnits from './locales/en/units.json'
 import enAnalytics from './locales/en/analytics.json'
+import enImmich from './locales/en/immich.json'
 import enWahoo from './locales/en/wahoo.json'
 
 /**
@@ -45,6 +46,7 @@ const en = {
   health: enHealth,
   units: enUnits,
   analytics: enAnalytics,
+  immich: enImmich,
   wahoo: enWahoo,
 }
 

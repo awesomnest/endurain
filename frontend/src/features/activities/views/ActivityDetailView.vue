@@ -24,6 +24,7 @@ import ActivityPrivacyAlerts from '@/features/activities/components/ActivityPriv
 import ActivityStreamChart from '@/features/activities/components/ActivityStreamChart.vue'
 import ActivityWorkoutSets from '@/features/activities/components/ActivityWorkoutSets.vue'
 import ActivityAnalyticsCard from '@/features/analytics/components/ActivityAnalyticsCard.vue'
+import ImmichActivityPhotos from '@/features/immich/components/ImmichActivityPhotos.vue'
 import {
   useActivityExerciseTitlesQuery,
   useActivityLapsQuery,
@@ -300,6 +301,8 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
         :activity-id="activity.id"
         :is-owner="isOwner"
       />
+
+      <ImmichActivityPhotos v-if="isOwner" :activity-id="activity.id" :is-owner="isOwner" />
 
       <ActivityGearCard v-if="isOwner" :activity="activity" />
 

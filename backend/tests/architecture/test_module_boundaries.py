@@ -489,6 +489,10 @@ _SURFACE_UNITS_OF_WORK: dict[str, str] = {
         "A race on the unique media hash leaves the session unusable until it is rolled back, so the "
         "write has to own the rollback before it looks up the winner."
     ),
+    "activity_media.integration_service.store_activity_media": (
+        "Writes the stripped image blob to storage and commits the activity media row atomically, "
+        "rolling back on a content-hash race to return the winning record."
+    ),
     "server_settings.integration_service.import_deprecated_env_settings": (
         "The API's boot import of deprecated environment variables: it opens its own session at startup, "
         "locks the settings rows, writes only what differs and commits once, so replicas booting together "

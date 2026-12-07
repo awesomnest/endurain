@@ -125,6 +125,23 @@ def sign_token(salt: str, value: object, *, bucket_seconds: int = 1) -> str:
     return _serializer(salt, bucket_seconds).dumps(value)
 
 
+def load_token(salt: str, token: str, *, max_age: int) -> Any | None:
+    """Verify ``token`` under ``salt`` and return its signed payload, or ``None`` if invalid or expired.
+
+    Args:
+        salt: Namespace the token must have been minted under.
+        token: The token supplied by the caller.
+        max_age: Oldest acceptable age in seconds.
+
+    Returns:
+        The deserialized payload when the token is authentic and unexpired, otherwise ``None``.
+    """
+    try:
+        return _serializer(salt).loads(token, max_age=max_age)
+    except BadData:
+        return None
+
+
 def verify_token(salt: str, value: object, token: str, *, max_age: int) -> bool:
     """Return whether ``token`` is an authentic, unexpired signature of ``value``.
 
@@ -183,6 +200,10 @@ class CapabilitySigner:
     def verify(self, value: object, token: str) -> bool:
         """Return whether ``token`` authentically binds ``value`` and is unexpired."""
         return verify_token(self.salt, value, token, max_age=self.max_age_seconds)
+
+    def load(self, token: str) -> Any | None:
+        """Verify ``token`` and return its payload, or ``None`` if invalid or expired."""
+        return load_token(self.salt, token, max_age=self.max_age_seconds)
 
 
 def blob_url(area: str, key: str, *, local_path: str, token: str) -> str:

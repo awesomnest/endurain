@@ -20,6 +20,7 @@ import modules.auth.model_registry as auth_model_registry
 import modules.followers.model_registry as followers_model_registry
 import modules.gears.model_registry as gears_model_registry
 import modules.health.model_registry as health_model_registry
+import modules.immich.model_registry as immich_model_registry
 import modules.notifications.model_registry as notifications_model_registry
 import modules.server_settings.model_registry as server_settings_model_registry
 import modules.users.model_registry as users_model_registry
@@ -91,6 +92,11 @@ _NO_CROSS_MODULE_SURFACE: dict[str, str] = {
     "analytics": (
         "Self-contained analytics bounded context: consumes activities/streams via their "
         "integration surfaces and reacts to activity events wired by app/module_registry.py. "
+        "Nothing outside the package calls it."
+    ),
+    "immich": (
+        "Self-contained Immich photo integration: consumes activities and activity_media via their "
+        "integration surfaces and registers a FERNET_KEY rotation task via app/module_registry.py. "
         "Nothing outside the package calls it."
     ),
 }
@@ -172,6 +178,7 @@ def test_model_registries_collect_every_model() -> None:
     }
     assert set(users_model_registry.MODEL_MODULES) == expected_users
     assert set(analytics_model_registry.MODEL_MODULES) == {"modules.analytics.models"}
+    assert set(immich_model_registry.MODEL_MODULES) == {"modules.immich.models"}
     assert set(wahoo_model_registry.MODEL_MODULES) == {"modules.wahoo.models"}
     assert (
         expected_activities
@@ -180,6 +187,7 @@ def test_model_registries_collect_every_model() -> None:
         | set(followers_model_registry.MODEL_MODULES)
         | expected_gears
         | expected_health
+        | set(immich_model_registry.MODEL_MODULES)
         | set(notifications_model_registry.MODEL_MODULES)
         | set(server_settings_model_registry.MODEL_MODULES)
         | expected_users

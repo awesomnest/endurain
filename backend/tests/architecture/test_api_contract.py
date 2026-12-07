@@ -72,6 +72,9 @@ _PUT_OPTIONAL_FIELDS: dict[str, str] = {
     "PUT /profile/goals/{goal_id}: goal_elevation": "cleared when omitted; a goal type uses one target",
     "PUT /server-settings: geocoding_api_key": "write-only secret, kept when omitted",
     "PUT /server-settings: tileserver_api_key": "write-only secret, kept when omitted",
+    "PUT /immich/config: api_key": "write-only secret, kept when omitted",
+    "PUT /immich/config: enabled": "defaults to true when omitted",
+    "PUT /immich/config: time_buffer_minutes": "defaults to 5 minutes when omitted",
     "PUT /server-settings/email/settings: password": "write-only secret, kept when omitted",
 }
 
@@ -82,6 +85,8 @@ _UNAUTHENTICATED_OUTSIDE_PUBLIC: dict[str, str] = {
     "GET /activities/{activity_id}/media/{media_id}/file": "a signed URL that an image tag follows, no header",
     "GET /activities/{activity_id}/thumbnail": "a signed URL that an image tag follows, no header",
     "GET /health": "the liveness probe of the container and the orchestrator, kept at the API root",
+    "GET /immich/assets/{asset_id}/original": "a signed URL that an image tag follows, no header",
+    "GET /immich/assets/{asset_id}/thumbnail": "a signed URL that an image tag follows, no header",
     "GET /users/{user_id}/photo": "a signed URL that an image tag follows, no header",
 }
 

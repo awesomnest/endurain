@@ -51,6 +51,8 @@ import modules.health.health_steps.router as health_steps_router
 import modules.health.health_targets.router as health_targets_router
 import modules.health.health_water.router as health_water_router
 import modules.health.health_weight.router as health_weight_router
+import modules.immich.public_router as immich_public_router
+import modules.immich.router as immich_router
 import modules.jobs.router as jobs_router
 import modules.notifications.router as notifications_router
 import modules.server_settings.logs_router as server_settings_logs_router
@@ -122,6 +124,7 @@ OPENAPI_TAGS = [
     {"name": "health_targets", "description": "Health targets of the signed-in user."},
     {"name": "health_water", "description": "Water intake records."},
     {"name": "health_weight", "description": "Weight and body composition records."},
+    {"name": "immich", "description": "Connect a self-hosted Immich server for automatic activity photos."},
     {"name": "jobs", "description": "Background jobs: read one by id or list your own."},
     {"name": "identity_providers", "description": "Administration of SSO identity providers."},
     {"name": "identity_providers_public", "description": "Public SSO sign-in flow and provider icons."},
@@ -495,6 +498,17 @@ router.include_router(
     analytics_router.router,
     prefix=core_config.ROOT_PATH + "/analytics",
     tags=["analytics"],
+    dependencies=[Depends(auth_dependencies.authenticate)],
+)
+router.include_router(
+    immich_public_router.router,
+    prefix=core_config.ROOT_PATH + "/immich",
+    tags=["immich"],
+)
+router.include_router(
+    immich_router.router,
+    prefix=core_config.ROOT_PATH + "/immich",
+    tags=["immich"],
     dependencies=[Depends(auth_dependencies.authenticate)],
 )
 router.include_router(

@@ -3,6 +3,7 @@ import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import GarminCard from '@/features/integrations/components/GarminCard.vue'
+import ImmichSettingsCard from '@/features/immich/components/ImmichSettingsCard.vue'
 import StravaCard from '@/features/integrations/components/StravaCard.vue'
 import WahooCard from '@/features/wahoo/components/WahooCard.vue'
 import { Button } from '@/components/ui/button'
@@ -79,6 +80,7 @@ const profile = computed(() => profileQuery.data.value ?? null)
       />
       <GarminCard :linked="profile.garminLinked" :resume="resume" />
       <WahooCard />
+      <ImmichSettingsCard />
     </template>
   </div>
 </template>

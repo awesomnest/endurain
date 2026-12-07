@@ -28,6 +28,7 @@ MODULES: tuple[str, ...] = (
     "garmin",
     "gears",
     "health",
+    "immich",
     "jobs",
     "notifications",
     "server_settings",

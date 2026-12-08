@@ -262,3 +262,54 @@ class TestWahooRouterFlow:
         assert resp.headers["Content-Location"] == f"/api/v1/jobs/{_JOB_ID}"
         assert int(resp.headers["Retry-After"]) >= 1
         assert range_mock.call_args.args[:4] == ("wahoo", MOCK_USER_ID, date(2026, 6, 1), date(2026, 6, 5))
+
+    def test_state_mobile_handoff_prefixes_state_and_links(
+        self,
+        fernet_key: str,
+        sqlite_session_factory: sessionmaker[Session],
+    ):
+        client = _build_test_client(sqlite_session_factory)
+        redirect_uri = "https://endurain.example.com/wahoo/callback"
+
+        put_resp = client.put(
+            "/api/v1/wahoo/client",
+            headers={"If-Match": '"0"'},
+            json={"client_id": "wahoo-cid", "client_secret": "wahoo-csec"},
+        )
+        assert put_resp.status_code == 200
+
+        # Default (web) state has no mob. prefix
+        web_state_resp = client.post("/api/v1/wahoo/state", json={"redirect_uri": redirect_uri})
+        assert web_state_resp.status_code == 201
+        assert not web_state_resp.json()["state"].startswith("mob.")
+
+        # mobile_handoff=True prefixes state with mob. and embeds it in authorize_url
+        mob_state_resp = client.post(
+            "/api/v1/wahoo/state",
+            json={"redirect_uri": redirect_uri, "mobile_handoff": True},
+        )
+        assert mob_state_resp.status_code == 201
+        mob_body = mob_state_resp.json()
+        mob_state = mob_body["state"]
+        assert mob_state.startswith("mob.")
+        assert 32 <= len(mob_state) <= 128
+        assert f"state={mob_state}" in mob_body["authorize_url"]
+
+        # Link succeeds with the mob.-prefixed state
+        token_payload = wahoo_contracts.WahooTokenPayload(
+            access_token="wahoo-acc-mob",
+            refresh_token="wahoo-ref-mob",
+            expires_at=datetime.now(UTC) + timedelta(hours=2),
+        )
+        user_profile = wahoo_contracts.WahooUserProfile(wahoo_user_id="888456")
+        with (
+            patch.object(wahoo_client_service, "exchange_code", return_value=token_payload),
+            patch.object(wahoo_client_service, "get_authenticated_user", return_value=user_profile),
+        ):
+            link_resp = client.post(
+                "/api/v1/wahoo/link",
+                json={"code": "auth-code-mob", "state": mob_state, "redirect_uri": redirect_uri},
+            )
+        assert link_resp.status_code == 200
+        assert link_resp.json()["linked"] is True
+        assert link_resp.json()["wahoo_user_id"] == "888456"

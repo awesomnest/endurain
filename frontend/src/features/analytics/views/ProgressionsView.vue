@@ -21,7 +21,7 @@ import {
   useYearProgressionsQuery,
 } from '@/features/analytics/composables/useAnalytics'
 import { useTheme } from '@/composables/useTheme'
-import { formatDurationClock } from '@/features/analytics/utils/formatters'
+import { formatDurationClock, formatDurationCompact } from '@/features/analytics/utils/formatters'
 import { themeColor } from '@/lib/themeColor'
 import { formatMediumDate } from '@/utils/datetime'
 import { formatFixed, formatNumber } from '@/utils/formatNumber'
@@ -51,11 +51,27 @@ const yearPalette = computed(() => {
   ]
 })
 
+/**
+ * Formats a 1-based ordinal day of the year (1..366) into a readable short calendar
+ * date such as `May 22` using a standard 365-day year (with day 366 clamped to Dec 31).
+ */
+function formatDayOfYearLabel(dayOfYear: number, activeLocale: string): string {
+  const safeDay = Math.max(1, Math.min(366, Math.round(dayOfYear)))
+  const utcDate =
+    safeDay === 366 ? new Date(Date.UTC(2024, 11, 31)) : new Date(Date.UTC(2025, 0, safeDay))
+  return new Intl.DateTimeFormat(activeLocale || 'en', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(utcDate)
+}
+
 function scaleProgressionValue(value: number, activeMetric: ProgressionMetric): number {
   switch (activeMetric) {
     case 'distance':
       return Number((value / 1000).toFixed(2))
     case 'time':
+    case 'elapsed_time':
       return Number((value / 3600).toFixed(2))
     default:
       return Number(value.toFixed(1))
@@ -67,13 +83,57 @@ function formatProgressionTotal(value: number, activeMetric: ProgressionMetric):
     case 'distance':
       return `${formatFixed(value / 1000, 1)} km`
     case 'time':
-      return `${formatFixed(value / 3600, 1)} h`
+    case 'elapsed_time':
+      return formatDurationCompact(value)
     case 'elevation':
+    case 'elevation_loss':
       return `${formatNumber(Math.round(value))} m`
     case 'count':
       return formatNumber(Math.round(value))
     case 'stress':
-      return formatNumber(Math.round(value))
+      return `${formatNumber(Math.round(value))} TSS`
+    case 'calories':
+      return `${formatNumber(Math.round(value))} kcal`
+  }
+}
+
+function formatScaledTooltipValue(scaledValue: number, activeMetric: ProgressionMetric): string {
+  switch (activeMetric) {
+    case 'distance':
+      return `${formatFixed(scaledValue, 1)} km`
+    case 'time':
+    case 'elapsed_time':
+      return formatDurationCompact(scaledValue * 3600)
+    case 'elevation':
+    case 'elevation_loss':
+      return `${formatNumber(Math.round(scaledValue))} m`
+    case 'count':
+      return formatNumber(Math.round(scaledValue))
+    case 'stress':
+      return `${formatNumber(Math.round(scaledValue))} TSS`
+    case 'calories':
+      return `${formatNumber(Math.round(scaledValue))} kcal`
+  }
+}
+
+function formatYAxisTick(value: number | string, activeMetric: ProgressionMetric): string {
+  const num = Number(value)
+  if (!Number.isFinite(num)) return String(value)
+  switch (activeMetric) {
+    case 'distance':
+      return `${formatNumber(num)} km`
+    case 'time':
+    case 'elapsed_time':
+      return `${formatNumber(num)} h`
+    case 'elevation':
+    case 'elevation_loss':
+      return `${formatNumber(num)} m`
+    case 'count':
+      return formatNumber(num)
+    case 'stress':
+      return `${formatNumber(num)} TSS`
+    case 'calories':
+      return `${formatNumber(num)} kcal`
   }
 }
 
@@ -86,9 +146,12 @@ function formatEffortResult(effort: BestEffort): string {
 
 const progressionChartConfig = computed<ChartConfiguration>(() => {
   const activeMetric = progressions.value?.metric ?? metric.value
+  const activeLocale = locale.value
   const series = progressions.value?.years ?? []
   const maxDay = Math.max(365, ...series.flatMap((yr) => yr.points.map((pt) => pt.dayOfYear)))
-  const monthLabels = Array.from({ length: maxDay }, (_, i) => `D${i + 1}`)
+  const dateLabels = Array.from({ length: maxDay }, (_, i) =>
+    formatDayOfYearLabel(i + 1, activeLocale),
+  )
 
   const datasets = series.map((yr, idx) => {
     const color = yearPalette.value[idx % yearPalette.value.length] ?? '#ca8a04'
@@ -128,7 +191,7 @@ const progressionChartConfig = computed<ChartConfiguration>(() => {
 
   return {
     type: 'line',
-    data: { labels: monthLabels, datasets },
+    data: { labels: dateLabels, datasets },
     options: {
       responsive: true,
       maintainAspectRatio: false,
@@ -136,10 +199,32 @@ const progressionChartConfig = computed<ChartConfiguration>(() => {
       interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: { display: true, position: 'top' },
+        tooltip: {
+          callbacks: {
+            title: (items) => {
+              const first = items[0]
+              if (!first) return ''
+              return formatDayOfYearLabel(first.dataIndex + 1, activeLocale)
+            },
+            label: (ctx) => {
+              const yVal = ctx.parsed.y
+              if (yVal === null || yVal === undefined) {
+                return `${ctx.dataset.label ?? ''}: —`
+              }
+              return `${ctx.dataset.label ?? ''}: ${formatScaledTooltipValue(yVal, activeMetric)}`
+            },
+          },
+        },
       },
       scales: {
         x: {
           ticks: { maxTicksLimit: 12 },
+        },
+        y: {
+          beginAtZero: true,
+          ticks: {
+            callback: (tickValue) => formatYAxisTick(tickValue, activeMetric),
+          },
         },
       },
     },
@@ -159,19 +244,28 @@ const progressionChartConfig = computed<ChartConfiguration>(() => {
       <div class="flex flex-wrap items-center gap-2">
         <Select
           v-model="metric"
-          class="w-40"
+          class="w-48"
           :aria-label="t('analytics.progressions.yearProgressionsTitle')"
         >
           <option value="distance">{{ t('analytics.progressions.metricDistance') }}</option>
           <option value="time">{{ t('analytics.progressions.metricTime') }}</option>
+          <option value="elapsed_time">{{ t('analytics.progressions.metricElapsedTime') }}</option>
           <option value="elevation">{{ t('analytics.progressions.metricElevation') }}</option>
+          <option value="elevation_loss">
+            {{ t('analytics.progressions.metricElevationLoss') }}
+          </option>
           <option value="count">{{ t('analytics.progressions.metricCount') }}</option>
+          <option value="stress">{{ t('analytics.progressions.metricStress') }}</option>
+          <option value="calories">{{ t('analytics.progressions.metricCalories') }}</option>
         </Select>
 
-        <Select v-model="sport" class="w-32" :aria-label="t('analytics.common.allSports')">
+        <Select v-model="sport" class="w-36" :aria-label="t('analytics.common.allSports')">
           <option value="all">{{ t('analytics.common.allSports') }}</option>
           <option value="run">{{ t('analytics.common.run') }}</option>
           <option value="ride">{{ t('analytics.common.ride') }}</option>
+          <option value="swim">{{ t('analytics.common.swim') }}</option>
+          <option value="walk">{{ t('analytics.common.walk') }}</option>
+          <option value="other">{{ t('analytics.common.other') }}</option>
         </Select>
       </div>
     </div>

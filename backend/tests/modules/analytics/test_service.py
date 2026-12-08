@@ -564,3 +564,127 @@ class TestSubscribersAndRegistry:
         bus = MagicMock()
         subscriber_registry.register_bus_subscribers(bus)
         assert bus.subscribe.call_count == 3
+
+
+class TestYearProgressionsAllMetrics:
+    def test_compute_metrics_dict_populates_elapsed_elevation_loss_and_calories(self, sqlite_db: Session) -> None:
+        from decimal import Decimal
+        from types import SimpleNamespace
+
+        act = activity_schema.ActivityRead(
+            id=uuid.uuid4(),
+            user_id=_USER_ID,
+            name="Hilly Ride",
+            distance=42000,
+            activity_type=activity_constants.ActivityType.RIDE,
+            start_time=datetime(2026, 6, 15, 9, 0, tzinfo=UTC),
+            total_timer_time=5400.0,
+            total_elapsed_time=6120.5,
+            elevation_gain=850,
+            elevation_loss=810,
+            calories=1240,
+        )
+        with patch(
+            "modules.analytics.service.activity_streams_integration.get_stream_for_derivation",
+            return_value=None,
+        ):
+            metrics_dict, _, _, _, _ = service._compute_metrics_dict(act, _USER_ID, [], sqlite_db)
+
+        assert metrics_dict["distance_m"] == 42000.0
+        assert metrics_dict["moving_time_s"] == 5400.0
+        assert metrics_dict["elapsed_time_s"] == 6120.5
+        assert metrics_dict["elevation_gain_m"] == 850.0
+        assert metrics_dict["elevation_loss_m"] == 810.0
+        assert metrics_dict["calories"] == 1240.0
+
+        # Handles None, Decimal, and negative values safely
+        decimal_act = SimpleNamespace(
+            id=uuid.uuid4(),
+            user_id=_USER_ID,
+            activity_type=activity_constants.ActivityType.RUN,
+            start_time=datetime(2026, 6, 16, 7, 0, tzinfo=UTC),
+            distance=Decimal("5000.5"),
+            total_timer_time=Decimal("1500.25"),
+            total_elapsed_time=None,
+            elevation_gain=None,
+            elevation_loss=Decimal("-15.0"),
+            calories=Decimal("320.5"),
+        )
+        with patch(
+            "modules.analytics.service.activity_streams_integration.get_stream_for_derivation",
+            return_value=None,
+        ):
+            dec_metrics, _, _, _, _ = service._compute_metrics_dict(
+                decimal_act,  # type: ignore[arg-type]
+                _USER_ID,
+                [],
+                sqlite_db,
+            )
+
+        assert dec_metrics["distance_m"] == 5000.5
+        assert dec_metrics["moving_time_s"] == 1500.25
+        assert dec_metrics["elapsed_time_s"] == 0.0
+        assert dec_metrics["elevation_gain_m"] == 0.0
+        assert dec_metrics["elevation_loss_m"] == 0.0
+        assert dec_metrics["calories"] == 320.5
+
+    def test_get_year_progressions_supports_all_eight_metrics(self, sqlite_db: Session) -> None:
+        rows = [
+            analytics_models.ActivityAnalytics(
+                id=uuid.uuid4(),
+                activity_id=uuid.uuid4(),
+                user_id=_USER_ID,
+                activity_date=date(2026, 3, 1),
+                activity_type=activity_constants.ActivityType.RIDE.value,
+                sport_category=constants.SportCategory.RIDE.value,
+                distance_m=30000.0,
+                moving_time_s=3600.0,
+                elapsed_time_s=4200.0,
+                elevation_gain_m=500.0,
+                elevation_loss_m=480.0,
+                calories=900.0,
+                stress_score=75.0,
+                stress_source=constants.StressSource.DURATION.value,
+                computed_at=datetime(2026, 3, 1, 10, 0, tzinfo=UTC),
+            ),
+            analytics_models.ActivityAnalytics(
+                id=uuid.uuid4(),
+                activity_id=uuid.uuid4(),
+                user_id=_USER_ID,
+                activity_date=date(2026, 3, 10),
+                activity_type=activity_constants.ActivityType.RUN.value,
+                sport_category=constants.SportCategory.RUN.value,
+                distance_m=10000.0,
+                moving_time_s=2700.0,
+                elapsed_time_s=3000.0,
+                elevation_gain_m=120.0,
+                elevation_loss_m=115.0,
+                calories=650.0,
+                stress_score=55.0,
+                stress_source=constants.StressSource.DURATION.value,
+                computed_at=datetime(2026, 3, 10, 10, 0, tzinfo=UTC),
+            ),
+        ]
+        sqlite_db.add_all(rows)
+        sqlite_db.commit()
+
+        expected_totals = {
+            constants.YearProgressionMetric.DISTANCE: 40000.0,
+            constants.YearProgressionMetric.TIME: 6300.0,
+            constants.YearProgressionMetric.ELAPSED_TIME: 7200.0,
+            constants.YearProgressionMetric.ELEVATION: 620.0,
+            constants.YearProgressionMetric.ELEVATION_LOSS: 595.0,
+            constants.YearProgressionMetric.COUNT: 2.0,
+            constants.YearProgressionMetric.STRESS: 130.0,
+            constants.YearProgressionMetric.CALORIES: 1550.0,
+        }
+        assert set(expected_totals.keys()) == set(constants.YearProgressionMetric)
+
+        for metric, expected_total in expected_totals.items():
+            resp = service.get_year_progressions(_USER_ID, sqlite_db, metric=metric)
+            assert resp.metric == metric
+            assert len(resp.years) == 1
+            assert resp.years[0].year == 2026
+            assert resp.years[0].total_value == expected_total
+            assert len(resp.years[0].points) == 2
+            assert resp.years[0].points[-1].cumulative_value == expected_total

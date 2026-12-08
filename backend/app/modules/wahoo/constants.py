@@ -29,6 +29,9 @@ OAUTH_STATE_TTL_SECONDS = 10 * 60
 OAUTH_STATE_BYTES = 32
 OAUTH_STATE_MIN_LENGTH = 32
 
+#: Prefix applied to OAuth state tokens initiated by mobile apps for callback deep-link handoff.
+MOBILE_HANDOFF_STATE_PREFIX = "mob."
+
 #: Refresh an access token proactively when it expires within this many seconds.
 TOKEN_REFRESH_LEEWAY_SECONDS = 5 * 60
 

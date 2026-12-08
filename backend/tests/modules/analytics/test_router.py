@@ -230,9 +230,25 @@ class TestAnalyticsEndpoints:
             assert zones_body["weekly"][0]["total_seconds"] > 0.0
             assert set(zones_body["weekly"][0]["zones"].keys()) == {"z1", "z2", "z3", "z4", "z5", "z6", "z7"}
 
-            prog = client.get("/api/v1/analytics/year-progressions?metric=distance&sport_category=all")
-            assert prog.status_code == 200
-            assert prog.json()["years"][0]["year"] == 2026
+            for metric_name, expected_val in (
+                ("distance", 30000.0),
+                ("time", 3600.0),
+                ("elapsed_time", 3600.0),
+                ("elevation", 420.0),
+                ("elevation_loss", 0.0),
+                ("count", 1.0),
+                ("calories", 0.0),
+            ):
+                prog = client.get(f"/api/v1/analytics/year-progressions?metric={metric_name}&sport_category=all")
+                assert prog.status_code == 200
+                assert prog.json()["metric"] == metric_name
+                assert prog.json()["years"][0]["year"] == 2026
+                assert prog.json()["years"][0]["total_value"] == expected_val
+
+            stress_prog = client.get("/api/v1/analytics/year-progressions?metric=stress&sport_category=all")
+            assert stress_prog.status_code == 200
+            assert stress_prog.json()["metric"] == "stress"
+            assert stress_prog.json()["years"][0]["total_value"] > 0.0
 
             efforts = client.get("/api/v1/analytics/best-efforts?sport_category=ride")
             assert efforts.status_code == 200

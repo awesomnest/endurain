@@ -114,7 +114,10 @@ class ActivityAnalytics(Base):
         sport_category: Normalized sport category (run, ride, swim, walk, other).
         distance_m: Activity distance in meters.
         moving_time_s: Active moving time in seconds.
+        elapsed_time_s: Total elapsed wall-clock time in seconds.
         elevation_gain_m: Elevation gain in meters.
+        elevation_loss_m: Elevation loss in meters.
+        calories: Estimated energy burned in kilocalories.
         trimp: Banister TRIMP score.
         hrss: Elevate Heart Rate Stress Score.
         pss: Power Stress Score (TSS).
@@ -178,12 +181,33 @@ class ActivityAnalytics(Base):
         server_default="0",
         comment="Active moving time in seconds",
     )
+    elapsed_time_s: Mapped[float] = mapped_column(
+        Float,
+        nullable=False,
+        default=0.0,
+        server_default="0.0",
+        comment="Total elapsed wall-clock time in seconds",
+    )
     elevation_gain_m: Mapped[float] = mapped_column(
         Float,
         nullable=False,
         default=0.0,
         server_default="0",
         comment="Total elevation gain in meters",
+    )
+    elevation_loss_m: Mapped[float] = mapped_column(
+        Float,
+        nullable=False,
+        default=0.0,
+        server_default="0.0",
+        comment="Total elevation loss in meters",
+    )
+    calories: Mapped[float] = mapped_column(
+        Float,
+        nullable=False,
+        default=0.0,
+        server_default="0.0",
+        comment="Estimated energy burned in kilocalories",
     )
     trimp: Mapped[float | None] = mapped_column(Float, nullable=True, comment="Banister TRIMP score")
     hrss: Mapped[float | None] = mapped_column(Float, nullable=True, comment="Heart Rate Stress Score")

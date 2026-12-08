@@ -104,7 +104,8 @@ def begin_state(
         raise core_exceptions.DependencyFailedError("Wahoo client credentials must be configured before linking.")
 
     client_id = core_cryptography.decrypt_token_fernet(record.client_id)
-    state = secrets.token_urlsafe(wahoo_constants.OAUTH_STATE_BYTES)
+    raw_state = secrets.token_urlsafe(wahoo_constants.OAUTH_STATE_BYTES)
+    state = f"{wahoo_constants.MOBILE_HANDOFF_STATE_PREFIX}{raw_state}" if body.mobile_handoff else raw_state
     oauth_states.begin(user_id, state)
     authorize_url = wahoo_client_service.build_authorize_url(client_id, body.redirect_uri, state)
     logger.debug("Wahoo OAuth state issued", extra=core_logger.context(user_id=user_id))

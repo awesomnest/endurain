@@ -249,3 +249,40 @@ def test_setting_the_client_and_unlinking_need_a_step_up_body_and_unlink_is_a_po
     set_client.assert_called_once()
     assert client.post("/strava/unlink", json={}).status_code == 422
     assert client.delete("/strava/link").status_code == 405
+
+
+def test_state_endpoint_accepts_empty_body_and_mobile_handoff_flag():
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    import core.exceptions as core_exceptions
+    import modules.auth.dependencies as auth_deps
+    import modules.strava.dependencies as strava_deps
+
+    app = FastAPI()
+    core_exceptions.register_exception_handlers(app)
+    app.include_router(strava_router.router, prefix="/strava")
+    app.dependency_overrides[auth_deps.check_scopes] = lambda: None
+    app.dependency_overrides[auth_deps.get_current_user_id] = lambda: MOCK_USER_ID
+    app.dependency_overrides[strava_deps.get_strava_oauth_state_store] = lambda: MagicMock()
+    client = TestClient(app)
+
+    # Empty body remains 100% backwards-compatible.
+    empty_resp = client.post("/strava/state")
+    assert empty_resp.status_code == 201
+    assert not empty_resp.json()["state"].startswith("mob.")
+
+    # Explicit mobile_handoff=False behaves identically.
+    false_resp = client.post("/strava/state", json={"mobile_handoff": False})
+    assert false_resp.status_code == 201
+    assert not false_resp.json()["state"].startswith("mob.")
+
+    # mobile_handoff=True prefixes the issued state with "mob.".
+    mobile_resp = client.post("/strava/state", json={"mobile_handoff": True})
+    assert mobile_resp.status_code == 201
+    assert mobile_resp.json()["state"].startswith("mob.")
+    assert 32 <= len(mobile_resp.json()["state"]) <= 128
+
+    # Unknown keys are rejected by extra="forbid".
+    bad_resp = client.post("/strava/state", json={"unexpected": True})
+    assert bad_resp.status_code == 422

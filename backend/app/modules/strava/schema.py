@@ -42,6 +42,22 @@ class StravaLinkRequest(BaseModel):
     scope: str = Field(min_length=1, max_length=255)
 
 
+class StravaStateRequest(BaseModel):
+    """Optional request body for issuing a Strava OAuth state token.
+
+    Attributes:
+        mobile_handoff: When ``True``, prefix the state token with ``mob.`` so the web
+            callback hands the authorization code back to the mobile app.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    mobile_handoff: bool = Field(
+        default=False,
+        description="When true, prefix the issued OAuth state with 'mob.' for mobile callback handoff",
+    )
+
+
 class StravaState(BaseModel):
     """The one-time state the browser round-trips through Strava.
 

@@ -111,6 +111,16 @@ class TestOAuthState:
 
         assert oauth_states.consume(MOCK_USER_ID, old) is False
 
+    def test_mobile_handoff_prefixes_state_and_is_consumed_once(self, oauth_states):
+        default_state = strava_service.begin_state(MOCK_USER_ID, oauth_states)
+        assert not default_state.startswith("mob.")
+
+        mobile_state = strava_service.begin_state(MOCK_USER_ID, oauth_states, mobile_handoff=True)
+        assert mobile_state.startswith("mob.")
+        assert 32 <= len(mobile_state) <= 128
+        assert oauth_states.consume(MOCK_USER_ID, mobile_state) is True
+        assert oauth_states.consume(MOCK_USER_ID, mobile_state) is False
+
 
 class TestUnlinkAccount:
     def _run(self, *, linked=True, deauthorize_error=None, refresh_error=None, refreshed=None):

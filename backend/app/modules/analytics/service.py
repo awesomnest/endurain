@@ -86,6 +86,23 @@ def _activity_timestamp(activity: activity_schema.ActivityRead) -> datetime:
     return datetime.now(UTC)
 
 
+def _non_negative_float(value: Any) -> float:
+    """Convert an optional numeric or Decimal value to a finite non-negative float.
+
+    Args:
+        value: Raw attribute value (``None``, ``int``, ``float``, or ``Decimal``).
+
+    Returns:
+        Finite non-negative float, or ``0.0`` when absent, non-finite, or negative.
+    """
+    if value is None or isinstance(value, bool):
+        return 0.0
+    numeric = float(value)
+    if not math.isfinite(numeric) or numeric < 0.0:
+        return 0.0
+    return numeric
+
+
 def _activity_moving_time_s(activity: activity_schema.ActivityRead) -> float:
     """Resolve active moving time in seconds for an activity.
 
@@ -172,9 +189,12 @@ def _compute_metrics_dict(
     achieved_at = _activity_timestamp(activity)
     act_type_code = activity.activity_type.stored
     sport = analytics_computation.map_activity_type_to_sport_category(act_type_code)
-    distance_m = float(max(0, activity.distance))
+    distance_m = _non_negative_float(activity.distance)
     moving_time_s = _activity_moving_time_s(activity)
-    elevation_gain_m = float(max(0, activity.elevation_gain or 0))
+    elapsed_time_s = _non_negative_float(activity.total_elapsed_time)
+    elevation_gain_m = _non_negative_float(activity.elevation_gain)
+    elevation_loss_m = _non_negative_float(activity.elevation_loss)
+    calories = _non_negative_float(activity.calories)
     resolved = analytics_computation.resolve_athlete_settings(settings_list, act_date)
 
     hr_waypoints = _load_stream_waypoints(activity.id, activity_streams_constants.STREAM_TYPE_HR, db)
@@ -259,7 +279,10 @@ def _compute_metrics_dict(
         "sport_category": sport.value,
         "distance_m": distance_m,
         "moving_time_s": moving_time_s,
+        "elapsed_time_s": elapsed_time_s,
         "elevation_gain_m": elevation_gain_m,
+        "elevation_loss_m": elevation_loss_m,
+        "calories": calories,
         "trimp": trimp,
         "hrss": hrss,
         "pss": pss,
@@ -865,10 +888,16 @@ def get_year_progressions(
             inc = row.distance_m
         elif metric == analytics_constants.YearProgressionMetric.TIME:
             inc = row.moving_time_s
+        elif metric == analytics_constants.YearProgressionMetric.ELAPSED_TIME:
+            inc = row.elapsed_time_s
         elif metric == analytics_constants.YearProgressionMetric.ELEVATION:
             inc = row.elevation_gain_m
+        elif metric == analytics_constants.YearProgressionMetric.ELEVATION_LOSS:
+            inc = row.elevation_loss_m
         elif metric == analytics_constants.YearProgressionMetric.STRESS:
             inc = row.stress_score
+        elif metric == analytics_constants.YearProgressionMetric.CALORIES:
+            inc = row.calories
         else:
             inc = 1.0
         by_year_day[year][day_of_year] += inc

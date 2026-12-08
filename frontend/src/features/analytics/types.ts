@@ -9,7 +9,15 @@ export type SportFilter = 'all' | SportCategory
 export type FitnessTimeframe = '30d' | '90d' | '180d' | '365d' | 'all'
 export type ZoneMetric = 'hr' | 'power' | 'pace'
 export type ZoneTimeframe = '30d' | '90d' | '365d'
-export type ProgressionMetric = 'distance' | 'time' | 'elevation' | 'count' | 'stress'
+export type ProgressionMetric =
+  | 'distance'
+  | 'time'
+  | 'elapsed_time'
+  | 'elevation'
+  | 'elevation_loss'
+  | 'count'
+  | 'stress'
+  | 'calories'
 export type FormZone = 'overload' | 'optimal' | 'neutral' | 'fresh' | 'transition'
 export type StressSource = 'power' | 'hr' | 'pace' | 'duration'
 
@@ -26,7 +34,10 @@ export interface ActivityAnalyticsDto {
   sport_category: SportCategory
   distance_m: number
   moving_time_s: number
+  elapsed_time_s?: number
   elevation_gain_m: number
+  elevation_loss_m?: number
+  calories?: number
   trimp?: number | null
   hrss?: number | null
   pss?: number | null
@@ -53,7 +64,10 @@ export interface ActivityAnalytics {
   sportCategory: SportCategory
   distanceM: number
   movingTimeS: number
+  elapsedTimeS: number
   elevationGainM: number
+  elevationLossM: number
+  calories: number
   trimp: number | null
   hrss: number | null
   pss: number | null

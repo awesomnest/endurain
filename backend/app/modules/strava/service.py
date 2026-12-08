@@ -82,17 +82,24 @@ def set_client(
     return integrations.version if integrations is not None else 1
 
 
-def begin_state(user_id: uuid.UUID, oauth_states: strava_oauth_state_store.StravaOAuthStateStore) -> str:
+def begin_state(
+    user_id: uuid.UUID,
+    oauth_states: strava_oauth_state_store.StravaOAuthStateStore,
+    *,
+    mobile_handoff: bool = False,
+) -> str:
     """Issue the one-time state that correlates the OAuth callback with the user.
 
     Args:
         user_id: The authenticated user.
         oauth_states: The one-time OAuth state store.
+        mobile_handoff: When ``True``, prefix the state with ``mob.`` for mobile callback handoff.
 
     Returns:
         The opaque state, to be sent to Strava and handed back with the authorization code.
     """
-    state = secrets.token_urlsafe(strava_constants.OAUTH_STATE_BYTES)
+    raw_state = secrets.token_urlsafe(strava_constants.OAUTH_STATE_BYTES)
+    state = f"{strava_constants.MOBILE_HANDOFF_STATE_PREFIX}{raw_state}" if mobile_handoff else raw_state
     oauth_states.begin(user_id, state)
     logger.debug("Strava state stored", extra=core_logger.context(user_id=user_id))
     return state

@@ -66,6 +66,8 @@ class WahooStateRequest(BaseModel):
 
     Attributes:
         redirect_uri: OAuth callback URI registered with the Wahoo application.
+        mobile_handoff: When ``True``, prefix the issued state with ``mob.`` so the web
+            callback redirects back to the mobile app.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -74,6 +76,10 @@ class WahooStateRequest(BaseModel):
         min_length=1,
         max_length=2048,
         description="OAuth callback URI registered with the Wahoo application",
+    )
+    mobile_handoff: bool = Field(
+        default=False,
+        description="When true, prefix the issued OAuth state with 'mob.' for mobile callback handoff",
     )
 
     @field_validator("redirect_uri")

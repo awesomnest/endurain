@@ -197,7 +197,10 @@ class ActivityAnalyticsRead(BaseModel):
         sport_category: High-level sport category.
         distance_m: Activity distance in meters.
         moving_time_s: Active moving time in seconds.
+        elapsed_time_s: Total elapsed wall-clock time in seconds.
         elevation_gain_m: Elevation gain in meters.
+        elevation_loss_m: Elevation loss in meters.
+        calories: Estimated energy burned in kilocalories.
         trimp: Banister TRIMP score.
         hrss: Heart Rate Stress Score.
         pss: Power Stress Score (TSS).
@@ -226,7 +229,10 @@ class ActivityAnalyticsRead(BaseModel):
     sport_category: analytics_constants.SportCategory
     distance_m: float = Field(ge=0.0, description="Total distance in meters")
     moving_time_s: float = Field(ge=0.0, description="Active moving time in seconds")
+    elapsed_time_s: float = Field(default=0.0, ge=0.0, description="Total elapsed wall-clock time in seconds")
     elevation_gain_m: float = Field(ge=0.0, description="Total elevation gain in meters")
+    elevation_loss_m: float = Field(default=0.0, ge=0.0, description="Total elevation loss in meters")
+    calories: float = Field(default=0.0, ge=0.0, description="Estimated energy burned in kilocalories")
     trimp: float | None = Field(default=None, description="Banister TRIMP score (dimensionless)")
     hrss: float | None = Field(default=None, description="Heart Rate Stress Score (100 per hour at LTHR)")
     pss: float | None = Field(default=None, description="Power Stress Score / TSS (100 per hour at FTP)")

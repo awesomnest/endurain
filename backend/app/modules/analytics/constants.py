@@ -95,16 +95,22 @@ class YearProgressionMetric(StrEnum):
     Attributes:
         DISTANCE: Cumulative distance in meters.
         TIME: Cumulative moving time in seconds.
+        ELAPSED_TIME: Cumulative elapsed wall-clock time in seconds.
         ELEVATION: Cumulative elevation gain in meters.
+        ELEVATION_LOSS: Cumulative elevation loss in meters.
         COUNT: Cumulative activity count.
         STRESS: Cumulative training stress score.
+        CALORIES: Cumulative estimated energy burned in kilocalories.
     """
 
     DISTANCE = "distance"
     TIME = "time"
+    ELAPSED_TIME = "elapsed_time"
     ELEVATION = "elevation"
+    ELEVATION_LOSS = "elevation_loss"
     COUNT = "count"
     STRESS = "stress"
+    CALORIES = "calories"
 
 
 #: Default physiological thresholds applied when an athlete has no configured settings.

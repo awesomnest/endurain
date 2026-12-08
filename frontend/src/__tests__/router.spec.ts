@@ -133,6 +133,41 @@ describe('authGuard', () => {
     expect(result).toBe(true)
   })
 
+  it('lets unauthenticated mobile OAuth callbacks (state=mob.*) reach Wahoo and Strava callback views', async () => {
+    const auth = useAuthStore()
+    auth.isReady = true
+    auth.isAuthenticated = false
+
+    const wahooResult = await authGuard({
+      ...routeTo({ requiresAuth: true, bare: true }, '/wahoo/callback', {
+        code: 'abc',
+        state: 'mob.secret-token-12345678901234567890',
+      }),
+      name: 'wahoo-callback',
+    })
+    expect(wahooResult).toBe(true)
+
+    const stravaResult = await authGuard({
+      ...routeTo({ requiresAuth: true, bare: true }, '/strava/callback', {
+        code: 'xyz',
+        state: 'mob.secret-token-12345678901234567890',
+        scope: 'read,profile:read_all,activity:read_all',
+      }),
+      name: 'strava-callback',
+    })
+    expect(stravaResult).toBe(true)
+
+    // Standard web OAuth callback without mob. prefix still requires authentication
+    const webWahooResult = await authGuard({
+      ...routeTo({ requiresAuth: true, bare: true }, '/wahoo/callback', {
+        code: 'abc',
+        state: 'web-secret-token',
+      }),
+      name: 'wahoo-callback',
+    })
+    expect(webWahooResult).toEqual({ name: 'login', query: { redirect: '/wahoo/callback' } })
+  })
+
   it('blocks routes whose feature flag is disabled', async () => {
     isEnabled.mockReturnValue(false)
     const auth = useAuthStore()

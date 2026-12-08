@@ -3,7 +3,7 @@
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request, Response, Security, UploadFile, status
+from fastapi import APIRouter, Body, Query, Request, Response, Security, UploadFile, status
 
 import core.date_range as core_date_range
 import core.dependencies as core_dependencies
@@ -174,12 +174,17 @@ def strava_begin_state(
     request: Request,
     token_user_id: auth_dependencies.CurrentUserId,
     oauth_states: strava_dependencies.StravaOAuthStateStoreDep,
+    body: Annotated[strava_schema.StravaStateRequest | None, Body()] = None,
 ) -> strava_schema.StravaState:
     """Issue the one-time state that correlates the OAuth callback with the user.
 
-    Replaces any state the user issued earlier.
+    Replaces any state the user issued earlier. Pass ``{"mobile_handoff": true}`` to prefix the
+    returned state with ``mob.`` for mobile app callback handoff; an empty body remains valid.
     """
-    return strava_schema.StravaState(state=strava_service.begin_state(token_user_id, oauth_states))
+    mobile_handoff = body.mobile_handoff if body is not None else False
+    return strava_schema.StravaState(
+        state=strava_service.begin_state(token_user_id, oauth_states, mobile_handoff=mobile_handoff)
+    )
 
 
 @router.post(

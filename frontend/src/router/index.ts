@@ -336,6 +336,20 @@ async function isOnboardingRequired(): Promise<boolean> {
  * @returns `true` to allow, or a redirect location to block.
  */
 export async function authGuard(to: RouteLocationNormalized) {
+  // Mobile OAuth callbacks (`state=mob.*`) only forward the provider query parameters
+  // to the native app deep link and never call web APIs, so they must not trigger a
+  // web login redirect when opened in an unauthenticated mobile browser tab.
+  const isMobileOAuthHandoff =
+    (to.name === 'wahoo-callback' ||
+      to.name === 'strava-callback' ||
+      to.path === '/wahoo/callback' ||
+      to.path === '/strava/callback') &&
+    typeof to.query.state === 'string' &&
+    to.query.state.startsWith('mob.')
+  if (isMobileOAuthHandoff) {
+    return true
+  }
+
   const auth = useAuthStore()
   const { isEnabled } = useFeatureFlags()
 

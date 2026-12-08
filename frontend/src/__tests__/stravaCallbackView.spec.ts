@@ -89,4 +89,26 @@ describe('StravaCallbackView', () => {
     expect(completeStravaLink).not.toHaveBeenCalled()
     expect(toastError).toHaveBeenCalledOnce()
   })
+
+  it('hands off mob.-prefixed state to the mobile app deep link with a fallback button', async () => {
+    route.query = {
+      state: 'mob.abc123',
+      code: 'strava-code',
+      scope: 'read,profile:read_all,activity:read_all',
+    }
+
+    const wrapper = mount(StravaCallbackView, { global: { plugins: [i18n] } })
+    await flushPromises()
+
+    expect(completeStravaLink).not.toHaveBeenCalled()
+    expect(routerReplace).not.toHaveBeenCalled()
+    const link = wrapper.find('a')
+    expect(link.exists()).toBe(true)
+    const href = link.attributes('href') ?? ''
+    expect(href).toContain('com.endurain.endurain:/integrations/strava/callback?')
+    expect(href).toContain('code=strava-code')
+    expect(href).toContain('state=mob.abc123')
+    expect(href).toContain('scope=read%2Cprofile%3Aread_all%2Cactivity%3Aread_all')
+    expect(link.text()).toContain(i18n.global.t('settings.integrations.strava.returnToApp'))
+  })
 })

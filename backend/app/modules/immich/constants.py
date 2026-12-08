@@ -12,8 +12,8 @@ MAX_TIME_BUFFER_MINUTES = 60
 #: Maximum number of Immich assets requested per single-activity lookup.
 SEARCH_PAGE_SIZE = 50
 
-#: Maximum number of Immich assets requested per batch feed-summary lookup.
-BATCH_SEARCH_PAGE_SIZE = 250
+#: Maximum concurrent Immich search requests issued per batch feed-summary call.
+BATCH_SEARCH_MAX_WORKERS = 6
 
 #: Maximum number of activity IDs accepted by the batch photo-summaries endpoint.
 MAX_BATCH_ACTIVITY_IDS = 50

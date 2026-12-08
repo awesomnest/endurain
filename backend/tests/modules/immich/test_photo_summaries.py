@@ -204,14 +204,20 @@ class TestBatchPhotoSummariesService:
         assert resp.error is None
         assert set(resp.summaries.keys()) == {str(act_ride), str(act_brick_run), str(act_default_dur)}
 
-        # Single Immich search call covering [min_start, max_end] with size=250
-        mock_search.assert_called_once_with(
-            "http://192.168.1.50:2283",
-            "stored-key",
-            datetime(2026, 7, 14, 7, 55, tzinfo=UTC),
-            datetime(2026, 7, 14, 19, 5, tzinfo=UTC),
-            size=immich_constants.BATCH_SEARCH_PAGE_SIZE,
-        )
+        # Two overlapping morning activities merge into one span [07:55, 09:35];
+        # two disjoint afternoon/evening activities each get their own tight span.
+        # Everyday non-activity photos between rides are never queried or truncated.
+        assert mock_search.call_count == 3
+        called_windows = sorted((call.args[2], call.args[3]) for call in mock_search.call_args_list)
+        assert called_windows == [
+            (datetime(2026, 7, 14, 7, 55, tzinfo=UTC), datetime(2026, 7, 14, 9, 35, tzinfo=UTC)),
+            (datetime(2026, 7, 14, 14, 55, tzinfo=UTC), datetime(2026, 7, 14, 16, 5, tzinfo=UTC)),
+            (datetime(2026, 7, 14, 17, 55, tzinfo=UTC), datetime(2026, 7, 14, 19, 5, tzinfo=UTC)),
+        ]
+        for call in mock_search.call_args_list:
+            assert call.args[0] == "http://192.168.1.50:2283"
+            assert call.args[1] == "stored-key"
+            assert call.kwargs["size"] == immich_constants.SEARCH_PAGE_SIZE
 
         # act_ride has 4 photos (a-ride-1, a-ride-2, a-ride-3, a-transition) -> count=4, top 3 chronologically
         ride_summary = resp.summaries[str(act_ride)]

@@ -1,6 +1,7 @@
 """Application service for Immich configuration, activity photo lookup, proxying, and import."""
 
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import PurePosixPath
 
@@ -18,6 +19,7 @@ import modules.activities.activity_media.integration_service as activity_media_i
 import modules.activities.activity_media.schema as activity_media_schema
 import modules.immich.client_service as immich_client_service
 import modules.immich.constants as immich_constants
+import modules.immich.contracts as immich_contracts
 import modules.immich.crud as immich_crud
 import modules.immich.schema as immich_schema
 import modules.immich.serializers as immich_serializers
@@ -289,8 +291,10 @@ def list_activity_photo_summaries(
     user_id: uuid.UUID,
     db: Session,
 ) -> immich_schema.ImmichActivityPhotoSummariesResponse:
-    """Summarize Immich photos for a batch of owned activities using a single Immich search call.
+    """Summarize Immich photos for a batch of owned activities across disjoint time windows.
 
+    Merges overlapping activity windows and queries Immich concurrently per span so everyday
+    photos taken between activities never crowd out older rides on the feed page.
     Returns immediately without calling Immich when the user has no enabled Immich
     configuration or none of the requested activities are owned with a valid ``start_time``.
     Degrades gracefully with HTTP 200 and a friendly ``error`` when Immich is unreachable.
@@ -353,8 +357,7 @@ def list_activity_photo_summaries(
             error=None,
         )
 
-    min_start = min(w_start for _, w_start, _ in windows)
-    max_end = max(w_end for _, _, w_end in windows)
+    merged_spans = _merge_time_windows([(w_start, w_end) for _, w_start, w_end in windows])
 
     try:
         api_key = core_cryptography.decrypt_token_fernet(record.api_key)
@@ -370,14 +373,27 @@ def list_activity_photo_summaries(
             error="Stored Immich API key could not be decrypted. Please re-save your Immich configuration.",
         )
 
-    try:
-        raw_assets = immich_client_service.search_photos_by_time_range(
+    def _query_span(span: tuple[datetime, datetime]) -> list[immich_contracts.ImmichRawAsset]:
+        span_start, span_end = span
+        return immich_client_service.search_photos_by_time_range(
             record.server_url,
             api_key,
-            min_start,
-            max_end,
-            size=immich_constants.BATCH_SEARCH_PAGE_SIZE,
+            span_start,
+            span_end,
+            size=immich_constants.SEARCH_PAGE_SIZE,
         )
+
+    raw_assets_by_id: dict[str, immich_contracts.ImmichRawAsset] = {}
+    try:
+        if len(merged_spans) == 1:
+            span_results = [_query_span(merged_spans[0])]
+        else:
+            worker_count = min(immich_constants.BATCH_SEARCH_MAX_WORKERS, len(merged_spans))
+            with ThreadPoolExecutor(max_workers=worker_count) as executor:
+                span_results = list(executor.map(_query_span, merged_spans))
+        for assets in span_results:
+            for asset in assets:
+                raw_assets_by_id.setdefault(asset.asset_id, asset)
     except immich_client_service.ImmichClientError as err:
         logger.warning(
             "Immich batch photo summary lookup failed",
@@ -391,7 +407,7 @@ def list_activity_photo_summaries(
         )
 
     matched_by_activity: dict[uuid.UUID, list[tuple[datetime, str]]] = {}
-    for asset in raw_assets:
+    for asset in raw_assets_by_id.values():
         if asset.taken_at is None:
             continue
         taken_at_utc = _ensure_utc(asset.taken_at)
@@ -422,6 +438,21 @@ def list_activity_photo_summaries(
         summaries=summaries,
         error=None,
     )
+
+
+def _merge_time_windows(spans: list[tuple[datetime, datetime]]) -> list[tuple[datetime, datetime]]:
+    """Merge overlapping or adjacent UTC time windows into minimal disjoint search spans."""
+    if not spans:
+        return []
+    ordered = sorted(spans, key=lambda span: (span[0], span[1]))
+    merged: list[tuple[datetime, datetime]] = [ordered[0]]
+    for start, end in ordered[1:]:
+        prev_start, prev_end = merged[-1]
+        if start <= prev_end:
+            merged[-1] = (prev_start, max(prev_end, end))
+        else:
+            merged.append((start, end))
+    return merged
 
 
 def proxy_asset(

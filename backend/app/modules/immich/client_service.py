@@ -218,8 +218,8 @@ def search_photos_by_time_range(
         exif: dict[str, Any] = raw_exif if isinstance(raw_exif, dict) else {}
         taken_at = (
             _parse_iso_datetime(exif.get("dateTimeOriginal"))
-            or _parse_iso_datetime(entry.get("localDateTime"))
             or _parse_iso_datetime(entry.get("fileCreatedAt"))
+            or _parse_iso_datetime(entry.get("localDateTime"))
         )
         original_filename = entry.get("originalFileName")
         parsed.append(

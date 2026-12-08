@@ -126,11 +126,40 @@ class TestSearchPhotosByTimeRange:
             "api-key",
             start,
             end,
-            size=immich_constants.BATCH_SEARCH_PAGE_SIZE,
+            size=250,
         )
         assert assets == []
         assert mock_post.call_args.kwargs["json"]["size"] == 250
         assert mock_post.call_args.kwargs["json"]["type"] == "IMAGE"
+
+    @patch("modules.immich.client_service.requests.post")
+    def test_prefers_utc_file_created_at_over_local_date_time(self, mock_post: MagicMock) -> None:
+        mock_post.return_value = _mock_response(
+            status_code=200,
+            json_data={
+                "assets": {
+                    "items": [
+                        {
+                            "id": "asset-no-exif-dt",
+                            "originalFileName": "IMG_NO_EXIF.jpg",
+                            "fileCreatedAt": "2026-07-14T09:15:00Z",
+                            "localDateTime": "2026-07-14T11:15:00Z",
+                            "exifInfo": {},
+                        }
+                    ]
+                }
+            },
+        )
+        start = datetime(2026, 7, 14, 9, 0, tzinfo=UTC)
+        end = datetime(2026, 7, 14, 10, 0, tzinfo=UTC)
+        assets = immich_client_service.search_photos_by_time_range(
+            "http://192.168.1.50:2283",
+            "api-key",
+            start,
+            end,
+        )
+        assert len(assets) == 1
+        assert assets[0].taken_at == datetime(2026, 7, 14, 9, 15, tzinfo=UTC)
 
 
 class TestDownloadAssetBytes:

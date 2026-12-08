@@ -231,6 +231,21 @@ class TestComputeAndQueryAnalytics:
             assert len(trend.points) == 30
             assert trend.current_ctl > 0.0
 
+            # Fitness trend all-data (days=0) starts at earliest activity date (2025-05-01)
+            all_trend = service.get_fitness_trend(_USER_ID, sqlite_db, days=0, end_date=date(2026, 5, 10))
+            assert all_trend.start_date == date(2025, 5, 1)
+            assert all_trend.end_date == date(2026, 5, 10)
+            assert len(all_trend.points) == (date(2026, 5, 10) - date(2025, 5, 1)).days + 1
+            assert all_trend.points[0].date == date(2025, 5, 1)
+            assert all_trend.current_ctl == trend.current_ctl
+
+            # Fitness trend all-data (days=0) for brand-new user gracefully falls back to 90-day empty window
+            empty_all_trend = service.get_fitness_trend(_OTHER_USER_ID, sqlite_db, days=0, end_date=date(2026, 5, 10))
+            assert empty_all_trend.start_date == date(2026, 2, 10)
+            assert empty_all_trend.end_date == date(2026, 5, 10)
+            assert len(empty_all_trend.points) == 90
+            assert empty_all_trend.current_ctl == 0.0
+
             # Zone distribution (HR & Power)
             hr_zones = service.get_zone_distribution(
                 _USER_ID,

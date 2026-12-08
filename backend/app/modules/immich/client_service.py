@@ -159,6 +159,8 @@ def search_photos_by_time_range(
     api_key: str,
     taken_after: datetime,
     taken_before: datetime,
+    *,
+    size: int = immich_constants.SEARCH_PAGE_SIZE,
 ) -> list[immich_contracts.ImmichRawAsset]:
     """Query Immich ``POST /api/search/metadata`` for images taken within ``[taken_after, taken_before]``.
 
@@ -167,6 +169,7 @@ def search_photos_by_time_range(
         api_key: Plaintext Immich API key.
         taken_after: Inclusive lower UTC timestamp bound.
         taken_before: Inclusive upper UTC timestamp bound.
+        size: Maximum number of image assets to request from Immich.
 
     Returns:
         Chronologically ordered list of matched image assets.
@@ -181,7 +184,7 @@ def search_photos_by_time_range(
         "takenAfter": _format_utc_iso(taken_after),
         "takenBefore": _format_utc_iso(taken_before),
         "type": "IMAGE",
-        "size": immich_constants.SEARCH_PAGE_SIZE,
+        "size": size,
     }
     try:
         response = requests.post(

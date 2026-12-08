@@ -159,6 +159,23 @@ def test_connection(
     )
 
 
+def _activity_buffered_window(
+    start_time: datetime,
+    end_time: datetime | None,
+    total_elapsed_time: float | None,
+    total_timer_time: float | None,
+    buffer: timedelta,
+) -> tuple[datetime, datetime]:
+    """Compute an activity's buffered UTC ``(taken_after, taken_before)`` search window."""
+    start_utc = _ensure_utc(start_time)
+    if end_time is not None:
+        end_utc = _ensure_utc(end_time)
+    else:
+        duration_seconds = total_elapsed_time or total_timer_time or immich_constants.DEFAULT_ACTIVITY_DURATION_SECONDS
+        end_utc = start_utc + timedelta(seconds=float(duration_seconds))
+    return start_utc - buffer, end_utc + buffer
+
+
 def list_activity_photos(
     activity_id: uuid.UUID,
     user_id: uuid.UUID,
@@ -193,20 +210,14 @@ def list_activity_photos(
     if activity.start_time is None:
         return immich_schema.ImmichActivityPhotosResponse(configured=True, enabled=True, items=[], error=None)
 
-    start_utc = _ensure_utc(activity.start_time)
-    if activity.end_time is not None:
-        end_utc = _ensure_utc(activity.end_time)
-    else:
-        duration_seconds = (
-            activity.total_elapsed_time
-            or activity.total_timer_time
-            or immich_constants.DEFAULT_ACTIVITY_DURATION_SECONDS
-        )
-        end_utc = start_utc + timedelta(seconds=float(duration_seconds))
-
     buffer = timedelta(minutes=record.time_buffer_minutes)
-    taken_after = start_utc - buffer
-    taken_before = end_utc + buffer
+    taken_after, taken_before = _activity_buffered_window(
+        activity.start_time,
+        activity.end_time,
+        activity.total_elapsed_time,
+        activity.total_timer_time,
+        buffer,
+    )
 
     try:
         api_key = core_cryptography.decrypt_token_fernet(record.api_key)
@@ -269,6 +280,146 @@ def list_activity_photos(
         configured=True,
         enabled=True,
         items=items,
+        error=None,
+    )
+
+
+def list_activity_photo_summaries(
+    activity_ids: list[uuid.UUID],
+    user_id: uuid.UUID,
+    db: Session,
+) -> immich_schema.ImmichActivityPhotoSummariesResponse:
+    """Summarize Immich photos for a batch of owned activities using a single Immich search call.
+
+    Returns immediately without calling Immich when the user has no enabled Immich
+    configuration or none of the requested activities are owned with a valid ``start_time``.
+    Degrades gracefully with HTTP 200 and a friendly ``error`` when Immich is unreachable.
+
+    Args:
+        activity_ids: Activity UUIDs from the caller's feed page.
+        user_id: Authenticated caller's UUID.
+        db: SQLAlchemy database session.
+
+    Returns:
+        Per-activity photo counts and up to 3 chronologically sorted signed thumbnail URLs.
+    """
+    record = immich_crud.get_connection_by_user_id(user_id, db)
+    if record is None:
+        return immich_schema.ImmichActivityPhotoSummariesResponse(
+            configured=False,
+            enabled=False,
+            summaries={},
+            error=None,
+        )
+    if not record.enabled:
+        return immich_schema.ImmichActivityPhotoSummariesResponse(
+            configured=True,
+            enabled=False,
+            summaries={},
+            error=None,
+        )
+    if not activity_ids:
+        return immich_schema.ImmichActivityPhotoSummariesResponse(
+            configured=True,
+            enabled=True,
+            summaries={},
+            error=None,
+        )
+
+    activity_refs = activity_integration.list_owned_activity_time_windows(activity_ids, user_id, db)
+    # Release DB read transaction before performing external HTTP I/O.
+    db.rollback()
+
+    buffer = timedelta(minutes=record.time_buffer_minutes)
+    windows: list[tuple[uuid.UUID, datetime, datetime]] = [
+        (
+            ref.id,
+            *_activity_buffered_window(
+                ref.start_time,
+                ref.end_time,
+                ref.total_elapsed_time,
+                ref.total_timer_time,
+                buffer,
+            ),
+        )
+        for ref in activity_refs
+        if ref.start_time is not None
+    ]
+    if not windows:
+        return immich_schema.ImmichActivityPhotoSummariesResponse(
+            configured=True,
+            enabled=True,
+            summaries={},
+            error=None,
+        )
+
+    min_start = min(w_start for _, w_start, _ in windows)
+    max_end = max(w_end for _, _, w_end in windows)
+
+    try:
+        api_key = core_cryptography.decrypt_token_fernet(record.api_key)
+    except (core_exceptions.CryptographyError, core_exceptions.UndecryptableError):
+        logger.warning(
+            "Failed to decrypt stored Immich API key during batch activity photo summary lookup",
+            extra=core_logger.context(user_id=user_id, activity_count=len(windows)),
+        )
+        return immich_schema.ImmichActivityPhotoSummariesResponse(
+            configured=True,
+            enabled=True,
+            summaries={},
+            error="Stored Immich API key could not be decrypted. Please re-save your Immich configuration.",
+        )
+
+    try:
+        raw_assets = immich_client_service.search_photos_by_time_range(
+            record.server_url,
+            api_key,
+            min_start,
+            max_end,
+            size=immich_constants.BATCH_SEARCH_PAGE_SIZE,
+        )
+    except immich_client_service.ImmichClientError as err:
+        logger.warning(
+            "Immich batch photo summary lookup failed",
+            extra=core_logger.context(user_id=user_id, activity_count=len(windows)),
+        )
+        return immich_schema.ImmichActivityPhotoSummariesResponse(
+            configured=True,
+            enabled=True,
+            summaries={},
+            error=str(err),
+        )
+
+    matched_by_activity: dict[uuid.UUID, list[tuple[datetime, str]]] = {}
+    for asset in raw_assets:
+        if asset.taken_at is None:
+            continue
+        taken_at_utc = _ensure_utc(asset.taken_at)
+        for act_id, w_start, w_end in windows:
+            if w_start <= taken_at_utc <= w_end:
+                matched_by_activity.setdefault(act_id, []).append((taken_at_utc, asset.asset_id))
+
+    summaries: dict[str, immich_schema.ImmichActivityPhotoSummary] = {}
+    for act_id, matched in matched_by_activity.items():
+        matched.sort(key=lambda pair: (pair[0], pair[1]))
+        thumbnails = [
+            immich_signing.asset_proxy_url(
+                user_id,
+                asset_id,
+                immich_constants.VARIANT_THUMBNAIL,
+                root_path=core_config.ROOT_PATH,
+            )
+            for _, asset_id in matched[: immich_constants.MAX_SUMMARY_THUMBNAILS]
+        ]
+        summaries[str(act_id)] = immich_schema.ImmichActivityPhotoSummary(
+            count=len(matched),
+            thumbnails=thumbnails,
+        )
+
+    return immich_schema.ImmichActivityPhotoSummariesResponse(
+        configured=True,
+        enabled=True,
+        summaries=summaries,
         error=None,
     )
 

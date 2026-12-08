@@ -261,6 +261,10 @@ _UNAUDITED_WRITES: dict[tuple[str, str], str] = {
     ("immich/router.py", "import_immich_activity_photo"): _PERSONAL,
     (
         "immich/router.py",
+        "list_immich_activity_photo_summaries",
+    ): "read-only batch Immich photo summary lookup over POST; changes no stored state",
+    (
+        "immich/router.py",
         "test_immich_connection",
     ): "tests Immich server connectivity and API key; changes no stored state",
     ("immich/router.py", "update_immich_config"): _PERSONAL,

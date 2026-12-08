@@ -9,8 +9,17 @@ DEFAULT_TIME_BUFFER_MINUTES = 5
 MIN_TIME_BUFFER_MINUTES = 0
 MAX_TIME_BUFFER_MINUTES = 60
 
-#: Maximum number of Immich assets requested per activity lookup.
+#: Maximum number of Immich assets requested per single-activity lookup.
 SEARCH_PAGE_SIZE = 50
+
+#: Maximum number of Immich assets requested per batch feed-summary lookup.
+BATCH_SEARCH_PAGE_SIZE = 250
+
+#: Maximum number of activity IDs accepted by the batch photo-summaries endpoint.
+MAX_BATCH_ACTIVITY_IDS = 50
+
+#: Maximum number of signed preview thumbnail URLs returned per activity summary.
+MAX_SUMMARY_THUMBNAILS = 3
 
 #: Fallback activity duration in seconds when an activity lacks both end_time and durations.
 DEFAULT_ACTIVITY_DURATION_SECONDS = 3600

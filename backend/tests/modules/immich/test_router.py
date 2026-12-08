@@ -75,6 +75,7 @@ class TestRouteMetadata:
             ("/config", "PUT", "activities:write"),
             ("/config", "DELETE", "activities:write"),
             ("/test", "POST", "activities:write"),
+            ("/activities/photo-summaries", "POST", "activities:read"),
             ("/activities/{activity_id}/photos", "GET", "activities:read"),
             ("/activities/{activity_id}/photos/{asset_id}/import", "POST", "activities:write"),
         ],
@@ -408,3 +409,131 @@ class TestImportActivityPhoto:
         client = _build_test_client(sqlite_session_factory)
         resp = client.post(f"/api/v1/immich/activities/{_ACTIVITY_ID}/photos/asset-uuid-1/import")
         assert resp.status_code == 404
+
+
+class TestActivityPhotoSummariesRouter:
+    @patch("modules.immich.client_service.search_photos_by_time_range")
+    @patch("modules.immich.service.activity_integration.list_owned_activity_time_windows")
+    def test_unconfigured_and_disabled_short_circuit_without_calling_immich(
+        self,
+        mock_windows: MagicMock,
+        mock_search: MagicMock,
+        fernet_key: str,
+        sqlite_session_factory: sessionmaker[Session],
+    ) -> None:
+        client = _build_test_client(sqlite_session_factory)
+
+        # Unconfigured
+        resp = client.post(
+            "/api/v1/immich/activities/photo-summaries",
+            json={"activity_ids": [str(_ACTIVITY_ID)]},
+        )
+        assert resp.status_code == 200
+        assert resp.json() == {"configured": False, "enabled": False, "summaries": {}, "error": None}
+        mock_windows.assert_not_called()
+        mock_search.assert_not_called()
+
+        # Configured but disabled
+        client.put(
+            "/api/v1/immich/config",
+            json={"server_url": "http://192.168.1.50:2283", "api_key": "stored-key", "enabled": False},
+        )
+        resp_disabled = client.post(
+            "/api/v1/immich/activities/photo-summaries",
+            json={"activity_ids": [str(_ACTIVITY_ID)]},
+        )
+        assert resp_disabled.status_code == 200
+        assert resp_disabled.json() == {"configured": True, "enabled": False, "summaries": {}, "error": None}
+        mock_windows.assert_not_called()
+        mock_search.assert_not_called()
+
+    def test_rejects_more_than_50_activity_ids_with_422(
+        self,
+        sqlite_session_factory: sessionmaker[Session],
+    ) -> None:
+        client = _build_test_client(sqlite_session_factory)
+        too_many = [str(uuid.uuid4()) for _ in range(51)]
+        resp = client.post("/api/v1/immich/activities/photo-summaries", json={"activity_ids": too_many})
+        assert resp.status_code == 422
+
+    @patch("modules.immich.client_service.search_photos_by_time_range")
+    @patch("modules.immich.service.activity_integration.list_owned_activity_time_windows")
+    def test_batch_summaries_http_contract_and_graceful_error(
+        self,
+        mock_windows: MagicMock,
+        mock_search: MagicMock,
+        fernet_key: str,
+        signing_secret: str,
+        sqlite_session_factory: sessionmaker[Session],
+    ) -> None:
+        client = _build_test_client(sqlite_session_factory)
+        client.put(
+            "/api/v1/immich/config",
+            json={
+                "server_url": "http://192.168.1.50:2283",
+                "api_key": "stored-key",
+                "enabled": True,
+                "time_buffer_minutes": 5,
+            },
+        )
+
+        # Empty qualifying activities skips Immich call.
+        mock_windows.return_value = []
+        empty_resp = client.post(
+            "/api/v1/immich/activities/photo-summaries",
+            json={"activity_ids": [str(_ACTIVITY_ID)]},
+        )
+        assert empty_resp.status_code == 200
+        assert empty_resp.json() == {"configured": True, "enabled": True, "summaries": {}, "error": None}
+        mock_search.assert_not_called()
+
+        # Happy path: 4 photos matched -> count 4, 3 signed thumbnails.
+        mock_windows.return_value = [
+            SimpleNamespace(
+                id=_ACTIVITY_ID,
+                start_time=datetime(2026, 7, 14, 9, 0, tzinfo=UTC),
+                end_time=datetime(2026, 7, 14, 10, 0, tzinfo=UTC),
+                total_elapsed_time=3600.0,
+                total_timer_time=3600.0,
+            )
+        ]
+        mock_search.return_value = [
+            immich_contracts.ImmichRawAsset(
+                asset_id=f"asset-{i}",
+                original_filename=f"IMG_{i}.jpg",
+                taken_at=datetime(2026, 7, 14, 9, i * 10, tzinfo=UTC),
+                latitude=None,
+                longitude=None,
+                width=None,
+                height=None,
+            )
+            for i in range(1, 5)
+        ]
+        resp = client.post(
+            "/api/v1/immich/activities/photo-summaries",
+            json={"activity_ids": [str(_ACTIVITY_ID)]},
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["configured"] is True
+        assert body["enabled"] is True
+        assert body["error"] is None
+        summary = body["summaries"][str(_ACTIVITY_ID)]
+        assert summary["count"] == 4
+        assert len(summary["thumbnails"]) == 3
+        for idx, thumb_url in enumerate(summary["thumbnails"], start=1):
+            assert thumb_url.startswith(f"/api/v1/immich/assets/asset-{idx}/thumbnail?t=")
+
+        # Offline Immich degrades gracefully with HTTP 200.
+        mock_search.side_effect = immich_client_service.ImmichConnectionError("Could not reach Immich server: timeout")
+        err_resp = client.post(
+            "/api/v1/immich/activities/photo-summaries",
+            json={"activity_ids": [str(_ACTIVITY_ID)]},
+        )
+        assert err_resp.status_code == 200
+        assert err_resp.json() == {
+            "configured": True,
+            "enabled": True,
+            "summaries": {},
+            "error": "Could not reach Immich server: timeout",
+        }

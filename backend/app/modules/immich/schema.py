@@ -1,5 +1,6 @@
 """Pydantic request and response schemas for the Immich integration routes."""
 
+import uuid
 from datetime import datetime
 from urllib.parse import urlparse
 
@@ -196,5 +197,55 @@ class ImmichActivityPhotosResponse(BaseModel):
     items: list[ImmichActivityPhotoItem] = Field(
         default_factory=list,
         description="Chronologically ordered Immich photos matched to the activity window",
+    )
+    error: str | None = Field(default=None, description="Friendly error message if Immich was temporarily unreachable")
+
+
+class ImmichActivityPhotoSummariesRequest(BaseModel):
+    """Batch request for Immich photo summaries across a page of activities.
+
+    Attributes:
+        activity_ids: Up to 50 activity UUIDs to summarize in a single Immich search call.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    activity_ids: list[uuid.UUID] = Field(
+        ...,
+        max_length=immich_constants.MAX_BATCH_ACTIVITY_IDS,
+        description="List of activity UUIDs to summarize (maximum 50)",
+    )
+
+
+class ImmichActivityPhotoSummary(BaseModel):
+    """Summary of Immich photos matched to a single owned activity.
+
+    Attributes:
+        count: Total number of Immich photos matched to the activity's buffered time window.
+        thumbnails: Up to three chronologically ordered signed thumbnail proxy URLs.
+    """
+
+    count: int = Field(..., ge=1, description="Total number of Immich photos matched to the activity")
+    thumbnails: list[str] = Field(
+        default_factory=list,
+        description="Up to 3 chronologically ordered signed thumbnail proxy URLs",
+    )
+
+
+class ImmichActivityPhotoSummariesResponse(BaseModel):
+    """Batch response mapping activity UUID strings to their Immich photo summary.
+
+    Attributes:
+        configured: Whether the authenticated user has an Immich connection configured.
+        enabled: Whether Immich photo lookup is enabled.
+        summaries: Map of activity UUID string to photo count and up to 3 signed thumbnail URLs.
+        error: Non-fatal error message when Immich could not be reached.
+    """
+
+    configured: bool = Field(..., description="Whether Immich is configured for the authenticated user")
+    enabled: bool = Field(..., description="Whether Immich lookup is enabled for the authenticated user")
+    summaries: dict[str, ImmichActivityPhotoSummary] = Field(
+        default_factory=dict,
+        description="Map of activity UUID string to matched photo count and up to 3 signed thumbnail URLs",
     )
     error: str | None = Field(default=None, description="Friendly error message if Immich was temporarily unreachable")

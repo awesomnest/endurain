@@ -116,6 +116,22 @@ class TestSearchPhotosByTimeRange:
             timeout=immich_constants.API_REQUEST_TIMEOUT_SECONDS,
         )
 
+    @patch("modules.immich.client_service.requests.post")
+    def test_custom_size_passed_to_immich(self, mock_post: MagicMock) -> None:
+        mock_post.return_value = _mock_response(status_code=200, json_data={"assets": {"items": []}})
+        start = datetime(2026, 7, 1, 8, 0, tzinfo=UTC)
+        end = datetime(2026, 7, 14, 10, 0, tzinfo=UTC)
+        assets = immich_client_service.search_photos_by_time_range(
+            "http://192.168.1.50:2283",
+            "api-key",
+            start,
+            end,
+            size=immich_constants.BATCH_SEARCH_PAGE_SIZE,
+        )
+        assert assets == []
+        assert mock_post.call_args.kwargs["json"]["size"] == 250
+        assert mock_post.call_args.kwargs["json"]["type"] == "IMAGE"
+
 
 class TestDownloadAssetBytes:
     @patch("modules.immich.client_service.requests.get")

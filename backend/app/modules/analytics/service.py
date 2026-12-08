@@ -690,7 +690,7 @@ def get_fitness_trend(
     Args:
         user_id: Authenticated user ID.
         db: Database session.
-        days: Number of trailing calendar days to return.
+        days: Number of trailing calendar days to return, or ``0`` for all available history.
         sport_category: Sport filter (or ``all``).
         end_date: Optional inclusive end date (defaults to UTC today).
 
@@ -698,7 +698,6 @@ def get_fitness_trend(
         :class:`FitnessTrendResponse` with daily points and latest status.
     """
     resolved_end = end_date or datetime.now(UTC).date()
-    start_date = resolved_end - timedelta(days=days - 1)
     sport = _sport_filter_to_category(sport_category)
 
     rows = analytics_crud.list_activity_analytics(
@@ -707,6 +706,10 @@ def get_fitness_trend(
         sport_category=sport,
         end_date=resolved_end,
     )
+    if days == 0:
+        start_date = min(row.activity_date for row in rows) if rows else resolved_end - timedelta(days=89)
+    else:
+        start_date = resolved_end - timedelta(days=days - 1)
     daily_stress: dict[date, float] = defaultdict(float)
     for row in rows:
         daily_stress[row.activity_date] += row.stress_score

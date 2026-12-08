@@ -75,7 +75,7 @@ const TIMEFRAME_DAYS: Record<FitnessTimeframe | ZoneTimeframe, number> = {
   '90d': 90,
   '180d': 180,
   '365d': 365,
-  all: 1825,
+  all: 0,
 }
 
 const EFFORT_KEY_LABELS: Record<string, string> = {

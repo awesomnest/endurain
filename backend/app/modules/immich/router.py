@@ -75,6 +75,22 @@ def test_immich_connection(
     return immich_service.test_connection(token_user_id, body, db)
 
 
+@router.post(
+    "/activities/photo-summaries",
+    response_model=immich_schema.ImmichActivityPhotoSummariesResponse,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["activities:read"])],
+)
+@core_rate_limit.limiter.limit(core_rate_limit.EXPENSIVE_READ)
+def list_immich_activity_photo_summaries(
+    request: Request,
+    body: immich_schema.ImmichActivityPhotoSummariesRequest,
+    token_user_id: auth_dependencies.CurrentUserId,
+    db: core_dependencies.DbSession,
+) -> immich_schema.ImmichActivityPhotoSummariesResponse:
+    """Return Immich photo counts and up to 3 signed thumbnail URLs for a batch of owned activities."""
+    return immich_service.list_activity_photo_summaries(body.activity_ids, token_user_id, db)
+
+
 @router.get(
     "/activities/{activity_id}/photos",
     response_model=immich_schema.ImmichActivityPhotosResponse,

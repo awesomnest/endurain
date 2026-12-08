@@ -123,6 +123,25 @@ class ActivityLocationRef:
 
 
 @dataclass(frozen=True)
+class ActivityTimeWindowRef:
+    """Lightweight activity timing projection for time-window matching (e.g. Immich photo lookup).
+
+    Attributes:
+        id: The activity id.
+        start_time: Activity start timestamp, or ``None`` when absent.
+        end_time: Activity end timestamp, or ``None`` when absent.
+        total_elapsed_time: Elapsed duration in seconds, or ``None`` when absent.
+        total_timer_time: Active timer duration in seconds, or ``None`` when absent.
+    """
+
+    id: uuid.UUID
+    start_time: datetime | None = None
+    end_time: datetime | None = None
+    total_elapsed_time: float | None = None
+    total_timer_time: float | None = None
+
+
+@dataclass(frozen=True)
 class ActivityFeedEntry:
     """A masked feed item paired with its unmasked persistence cursor.
 

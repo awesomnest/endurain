@@ -133,7 +133,10 @@ def delete_athlete_settings(
 def get_analytics_fitness_trend(
     token_user_id: auth_dependencies.CurrentUserId,
     db: core_dependencies.DbSession,
-    days: Annotated[int, Query(ge=7, le=1825, description="Trailing lookback window in days")] = 180,
+    days: Annotated[
+        int,
+        Query(ge=0, le=3650, description="Trailing lookback window in days (0 for all available history)"),
+    ] = 180,
     sport_category: Annotated[
         analytics_constants.SportCategoryFilter,
         Query(description="Sport category filter"),

@@ -64,7 +64,7 @@ describe('analytics mappers and formatters', () => {
     expect(timeframeToDays('90d')).toBe(90)
     expect(timeframeToDays('180d')).toBe(180)
     expect(timeframeToDays('365d')).toBe(365)
-    expect(timeframeToDays('all')).toBe(1825)
+    expect(timeframeToDays('all')).toBe(0)
   })
 
   it('maps FitnessTrendResponse DTO to camelCase', () => {

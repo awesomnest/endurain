@@ -6,7 +6,7 @@
 
 export type SportCategory = 'run' | 'ride' | 'swim' | 'walk' | 'other'
 export type SportFilter = 'all' | SportCategory
-export type FitnessTimeframe = '90d' | '180d' | '365d' | 'all'
+export type FitnessTimeframe = '30d' | '90d' | '180d' | '365d' | 'all'
 export type ZoneMetric = 'hr' | 'power' | 'pace'
 export type ZoneTimeframe = '30d' | '90d' | '365d'
 export type ProgressionMetric = 'distance' | 'time' | 'elevation' | 'count' | 'stress'

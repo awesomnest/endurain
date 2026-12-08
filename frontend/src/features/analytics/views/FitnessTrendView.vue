@@ -149,6 +149,7 @@ function onRecompute(): void {
 
       <div class="flex flex-wrap items-center gap-2">
         <Select v-model="timeframe" class="w-32" :aria-label="t('analytics.fitness.title')">
+          <option value="30d">{{ t('analytics.common.days30') }}</option>
           <option value="90d">{{ t('analytics.common.days90') }}</option>
           <option value="180d">{{ t('analytics.common.days180') }}</option>
           <option value="365d">{{ t('analytics.common.days365') }}</option>

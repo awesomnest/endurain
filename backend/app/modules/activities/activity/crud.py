@@ -918,6 +918,48 @@ def get_existing_activity_ids(activity_ids: Sequence[uuid.UUID], db: Session) ->
     return set(db.scalars(stmt).all())
 
 
+def get_owned_activity_time_windows(
+    activity_ids: Sequence[uuid.UUID],
+    user_id: uuid.UUID,
+    db: Session,
+) -> list[activity_contracts.ActivityTimeWindowRef]:
+    """Return timing metadata for the subset of ``activity_ids`` owned by ``user_id`` that have a ``start_time``.
+
+    Args:
+        activity_ids: Candidate activity UUIDs to inspect.
+        user_id: Owner user UUID.
+        db: Database session.
+
+    Returns:
+        Timing projections for owned activities with a non-null ``start_time``.
+    """
+    unique_ids = list(dict.fromkeys(activity_ids))
+    if not unique_ids:
+        return []
+    stmt = select(
+        activity_models.Activity.id,
+        activity_models.Activity.start_time,
+        activity_models.Activity.end_time,
+        activity_models.Activity.total_elapsed_time,
+        activity_models.Activity.total_timer_time,
+    ).where(
+        activity_models.Activity.user_id == user_id,
+        activity_models.Activity.id.in_(unique_ids),
+        activity_models.Activity.start_time.is_not(None),
+    )
+    rows = db.execute(stmt).all()
+    return [
+        activity_contracts.ActivityTimeWindowRef(
+            id=row.id,
+            start_time=row.start_time,
+            end_time=row.end_time,
+            total_elapsed_time=float(row.total_elapsed_time) if row.total_elapsed_time is not None else None,
+            total_timer_time=float(row.total_timer_time) if row.total_timer_time is not None else None,
+        )
+        for row in rows
+    ]
+
+
 def get_activity_by_id(activity_id: uuid.UUID, db: Session) -> activity_schema.ActivityRead | None:
     """Get an activity by ID without permission checks.
 

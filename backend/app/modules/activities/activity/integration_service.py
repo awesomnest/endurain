@@ -351,6 +351,24 @@ def owns_activity(activity_id: uuid.UUID, user_id: uuid.UUID, db: Session) -> bo
     return activity_service.owns_activity(activity_id, user_id, db)
 
 
+def list_owned_activity_time_windows(
+    activity_ids: Sequence[uuid.UUID],
+    user_id: uuid.UUID,
+    db: Session,
+) -> list[activity_contracts.ActivityTimeWindowRef]:
+    """Return timing metadata for the subset of ``activity_ids`` owned by ``user_id`` that have a ``start_time``.
+
+    Args:
+        activity_ids: Candidate activity UUIDs to inspect.
+        user_id: Owning user id; activities owned by other users are omitted.
+        db: Database session.
+
+    Returns:
+        Timing projections for owned activities with a non-null ``start_time``.
+    """
+    return activity_crud.get_owned_activity_time_windows(activity_ids, user_id, db)
+
+
 # Derived-artifact maintenance. The thumbnail and geocoding subsystems reach the
 # activity row through these. They are system-level operations with no requester
 # to authorize, no event and no invariant beyond the payload, so they go straight

@@ -214,6 +214,13 @@ class TestAnalyticsEndpoints:
             assert trend.status_code == 200
             assert len(trend.json()["points"]) == 180
 
+            trend_all = client.get("/api/v1/analytics/fitness-trend?days=0&sport_category=all")
+            assert trend_all.status_code == 200
+            trend_all_body = trend_all.json()
+            assert trend_all_body["start_date"] == "2026-04-15"
+            assert trend_all_body["points"][0]["date"] == "2026-04-15"
+            assert len(trend_all_body["points"]) >= 1
+
             zones = client.get("/api/v1/analytics/zones?days=365&metric=power&sport_category=ride")
             assert zones.status_code == 200
             zones_body = zones.json()
@@ -290,3 +297,14 @@ class TestAnalyticsEndpoints:
             seg_delete = client.delete(f"/api/v1/analytics/segments/{seg_id}")
             assert seg_delete.status_code == 204
             assert client.get(f"/api/v1/analytics/segments/{seg_id}").status_code == 404
+
+    def test_fitness_trend_days_zero_empty_account_and_bounds(self, client: TestClient) -> None:
+        empty_all = client.get("/api/v1/analytics/fitness-trend?days=0")
+        assert empty_all.status_code == 200
+        body = empty_all.json()
+        assert len(body["points"]) == 90
+        assert body["current_ctl"] == 0.0
+
+        assert client.get("/api/v1/analytics/fitness-trend?days=-1").status_code == 422
+        assert client.get("/api/v1/analytics/fitness-trend?days=3651").status_code == 422
+        assert client.get("/api/v1/analytics/fitness-trend?days=3650").status_code == 200

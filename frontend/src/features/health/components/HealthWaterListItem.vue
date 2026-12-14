@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Pencil, Trash2 } from '@lucide/vue'
+import { Pencil, Trash2, Watch } from '@lucide/vue'
 
 import type { Schemas } from '@/types'
 import type { WaterEntry } from '@/features/health/types'
@@ -29,6 +29,7 @@ const amountLabel = computed(() =>
 
 const dateLabel = computed(() => formatHealthEntryDate(props.entry.date, locale.value))
 const fromGarmin = computed(() => props.entry.source === 'garmin')
+const fromWearOs = computed(() => props.entry.source === 'wear_os')
 </script>
 
 <template>
@@ -45,6 +46,13 @@ const fromGarmin = computed(() => props.entry.source === 'garmin')
           :title="t('health.water.sourceGarmin')"
           class="size-4 shrink-0"
         />
+        <span
+          v-else-if="fromWearOs"
+          :title="t('health.water.sourceWearOs')"
+          class="inline-flex items-center text-muted-foreground"
+        >
+          <Watch class="size-4 shrink-0" :aria-label="t('health.water.sourceWearOs')" />
+        </span>
         <Button
           variant="ghost"
           size="icon-sm"

@@ -30,6 +30,13 @@ def get_health_water_by_date(user_id: uuid.UUID, date: str, db: Session) -> heal
     return health_water_crud.get_health_water_by_date_and_user_id(user_id, date, db)
 
 
+def upsert_health_water(
+    user_id: uuid.UUID, health_water: health_water_schema.HealthWaterImport, db: Session
+) -> health_water_schema.HealthWaterRead:
+    """Stage a water record for a user, or replace the user's record for the same date."""
+    return health_water_service.stage_upsert_health_water(user_id, health_water, db)
+
+
 def profile_section() -> users_profile_contracts.ProfileRecordsSection:
     """Return the water records' section of a profile export and import.
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Watch } from '@lucide/vue'
 
 import type { RestingHeartRateEntry } from '@/features/health/types'
 
@@ -25,6 +26,7 @@ const rhrLabel = computed(() =>
 
 const dateLabel = computed(() => formatHealthEntryDate(props.entry.date, locale.value))
 const fromGarmin = computed(() => props.entry.source === 'garmin')
+const fromWearOs = computed(() => props.entry.source === 'wear_os')
 </script>
 
 <template>
@@ -38,6 +40,13 @@ const fromGarmin = computed(() => props.entry.source === 'garmin')
         :title="t('health.rhr.sourceGarmin')"
         class="size-4 shrink-0"
       />
+      <span
+        v-else-if="fromWearOs"
+        :title="t('health.rhr.sourceWearOs')"
+        class="inline-flex items-center text-muted-foreground"
+      >
+        <Watch class="size-4 shrink-0" :aria-label="t('health.rhr.sourceWearOs')" />
+      </span>
     </div>
     <p class="text-hint">{{ dateLabel }}</p>
   </div>

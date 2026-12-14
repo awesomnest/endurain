@@ -13,8 +13,14 @@ import core.sync as core_sync
 import modules.health.health_sleep.crud as health_sleep_crud
 import modules.health.health_sleep.schema as health_sleep_schema
 import modules.health.health_sleep.service as health_sleep_service
+import modules.health.health_sleep.sleep_scoring as health_sleep_sleep_scoring
 import modules.health.record_crud as health_record_crud
 import modules.users.users_profile.contracts as users_profile_contracts
+
+
+def score_health_sleep(health_sleep: health_sleep_schema.HealthSleepCore) -> None:
+    """Compute and attach sleep scores in place on a sleep record before staging."""
+    health_sleep_sleep_scoring.calculate_and_set_sleep_scores(health_sleep)
 
 
 def get_health_sleep_by_date(user_id: uuid.UUID, date: str, db: Session) -> health_sleep_schema.HealthSleepRead | None:

@@ -33,6 +33,7 @@ DEFAULT_ROUTER_MODULES = [
     "session.router",
     "modules.health.health_sleep.router",
     "modules.health.health_steps.router",
+    "modules.health.health_sync.router",
     "modules.health.health_targets.router",
     "modules.health.health_weight.router",
     "modules.users.users_goals.router",
@@ -225,6 +226,8 @@ def _include_router_if_exists(app: FastAPI, dotted: str):
                 app.include_router(router, prefix="/health_sleep")
             elif dotted == "modules.health.health_steps.router":
                 app.include_router(router, prefix="/health_steps")
+            elif dotted == "modules.health.health_sync.router":
+                app.include_router(router, prefix="/health/sync")
             elif dotted == "modules.health.health_targets.router":
                 app.include_router(router, prefix="/health/targets")
             elif dotted == "modules.health.health_weight.router":

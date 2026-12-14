@@ -135,7 +135,8 @@
       "close": "Close",
       "success": "Weight entry deleted.",
       "error": "Couldn't delete the weight entry. Please try again."
-    }
+    },
+    "sourceWearOs": "From Wear OS watch"
   },
   "steps": {
     "title": "Steps",
@@ -203,7 +204,8 @@
       "close": "Close",
       "success": "Steps entry deleted.",
       "error": "Couldn't delete the steps entry. Please try again."
-    }
+    },
+    "sourceWearOs": "From Wear OS watch"
   },
   "rhr": {
     "title": "Resting heart rate",
@@ -227,7 +229,8 @@
       "title": "Couldn't load your resting heart rate history",
       "description": "Something went wrong loading your resting heart rate data. Please try again.",
       "retry": "Try again"
-    }
+    },
+    "sourceWearOs": "From Wear OS watch"
   },
   "sleep": {
     "title": "Sleep",
@@ -397,7 +400,8 @@
       "close": "Close",
       "success": "Sleep entry deleted.",
       "error": "Couldn't delete the sleep entry. Please try again."
-    }
+    },
+    "sourceWearOs": "From Wear OS watch"
   },
   "water": {
     "title": "Water intake",
@@ -466,7 +470,8 @@
       "close": "Close",
       "success": "Water entry deleted.",
       "error": "Couldn't delete the water entry. Please try again."
-    }
+    },
+    "sourceWearOs": "From Wear OS watch"
   },
   "poop": {
     "title": "Bowel movements",

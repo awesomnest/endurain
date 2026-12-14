@@ -21,10 +21,12 @@ class Source(Enum):
     Members:
         MANUAL: Manually entered data
         GARMIN: Garmin health data source
+        WEAR_OS: Direct Wear OS watch health data source
     """
 
     MANUAL = "manual"
     GARMIN = "garmin"
+    WEAR_OS = "wear_os"
 
 
 class HealthStepsBase(BaseModel):

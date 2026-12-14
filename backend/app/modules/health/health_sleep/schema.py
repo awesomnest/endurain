@@ -47,10 +47,12 @@ class Source(Enum):
     Attributes:
         MANUAL: Sleep data entered manually.
         GARMIN: Sleep data sourced from Garmin devices or services.
+        WEAR_OS: Sleep data sourced directly from the Wear OS companion watch app.
     """
 
     MANUAL = "manual"
     GARMIN = "garmin"
+    WEAR_OS = "wear_os"
 
 
 class SleepStageType(StoredStrEnum):

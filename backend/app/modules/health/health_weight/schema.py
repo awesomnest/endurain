@@ -30,10 +30,12 @@ class Source(Enum):
     Attributes:
         MANUAL: Manually entered data.
         GARMIN: Garmin fitness tracking platform as a data source.
+        WEAR_OS: Direct Wear OS watch health data source.
     """
 
     MANUAL = "manual"
     GARMIN = "garmin"
+    WEAR_OS = "wear_os"
 
 
 class HealthWeightBase(BaseModel):

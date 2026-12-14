@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronDown, Pencil, Trash2 } from '@lucide/vue'
+import { ChevronDown, Pencil, Trash2, Watch } from '@lucide/vue'
 
 import type { SleepListEntry } from '@/features/health/types'
 
@@ -181,6 +181,7 @@ const durationLabel = computed(() =>
 
 const dateLabel = computed(() => formatHealthEntryDate(props.entry.date, locale.value))
 const fromGarmin = computed(() => props.entry.source === 'garmin')
+const fromWearOs = computed(() => props.entry.source === 'wear_os')
 
 /** Resolves the HRV status to a localized label, or `null` when unrecognised. */
 const hrvLabel = computed(() => {
@@ -223,6 +224,13 @@ const hrvLabel = computed(() => {
           :title="t('health.sleep.sourceGarmin')"
           class="size-4 shrink-0"
         />
+        <span
+          v-else-if="fromWearOs"
+          :title="t('health.sleep.sourceWearOs')"
+          class="inline-flex items-center text-muted-foreground"
+        >
+          <Watch class="size-4 shrink-0" :aria-label="t('health.sleep.sourceWearOs')" />
+        </span>
         <Button
           variant="ghost"
           size="icon-sm"

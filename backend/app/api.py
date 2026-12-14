@@ -48,6 +48,7 @@ import modules.health.health_fasting.router as health_fasting_router
 import modules.health.health_poop.router as health_poop_router
 import modules.health.health_sleep.router as health_sleep_router
 import modules.health.health_steps.router as health_steps_router
+import modules.health.health_sync.router as health_sync_router
 import modules.health.health_targets.router as health_targets_router
 import modules.health.health_water.router as health_water_router
 import modules.health.health_weight.router as health_weight_router
@@ -358,6 +359,12 @@ router.include_router(
     health_water_router.router,
     prefix=core_config.ROOT_PATH + "/health/water",
     tags=["health_water"],
+    dependencies=[Depends(auth_dependencies.authenticate)],
+)
+router.include_router(
+    health_sync_router.router,
+    prefix=core_config.ROOT_PATH + "/health/sync",
+    tags=["health"],
     dependencies=[Depends(auth_dependencies.authenticate)],
 )
 router.include_router(

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronDown, Pencil, Trash2 } from '@lucide/vue'
+import { ChevronDown, Pencil, Trash2, Watch } from '@lucide/vue'
 
 import type { Schemas } from '@/types'
 import type { WeightEntry } from '@/features/health/types'
@@ -48,6 +48,7 @@ const weightLabel = computed(() =>
 
 const dateLabel = computed(() => formatHealthEntryDate(props.entry.date, locale.value))
 const fromGarmin = computed(() => props.entry.source === 'garmin')
+const fromWearOs = computed(() => props.entry.source === 'wear_os')
 </script>
 
 <template>
@@ -64,6 +65,13 @@ const fromGarmin = computed(() => props.entry.source === 'garmin')
           :title="t('health.weight.sourceGarmin')"
           class="size-4 shrink-0"
         />
+        <span
+          v-else-if="fromWearOs"
+          :title="t('health.weight.sourceWearOs')"
+          class="inline-flex items-center text-muted-foreground"
+        >
+          <Watch class="size-4 shrink-0" :aria-label="t('health.weight.sourceWearOs')" />
+        </span>
         <Button
           v-if="hasDetails"
           variant="ghost"
